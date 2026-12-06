@@ -23,8 +23,11 @@ logs/
 *.svg
 *.pdf
 
-# Local context only (contains external links the brief forbids inside the repo)
+# Local working files only (never part of the submission)
 assignment.md
+implementation.md
+instructions.md
+decision_logger.md
 
 # OS / editor
 .DS_Store
