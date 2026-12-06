@@ -26,8 +26,10 @@ logs/
 # Local working files only (never part of the submission)
 assignment.md
 implementation.md
+implementation.html
 instructions.md
 decision_logger.md
+showcase/
 
 # OS / editor
 .DS_Store
