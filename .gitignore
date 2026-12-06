@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments and local secrets (the project needs none; keep it that way)
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# Runtime artefacts the brief requires to stay out of git
+chroma_store/
+logs/
+
+# Formats the brief does not accept (text-only submission)
+*.ipynb
+.ipynb_checkpoints/
+*.png
+*.jpg
+*.jpeg
+*.svg
+*.pdf
+
+# Local context only (contains external links the brief forbids inside the repo)
+assignment.md
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
