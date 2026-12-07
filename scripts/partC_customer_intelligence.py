@@ -9,7 +9,13 @@ from sklearn.decomposition import PCA
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
-from src.anomaly import IFOREST_FEATURES, iforest_flags, iqr_flags, score_against_truth, zscore_flags
+from src.anomaly import (
+    IFOREST_FEATURES,
+    iforest_flags,
+    iqr_flags,
+    score_against_truth,
+    zscore_flags,
+)
 from src.cleaning import SEED
 from src.recommender import ItemCF
 from src.report import md_table, write_section

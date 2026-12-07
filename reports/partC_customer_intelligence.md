@@ -71,7 +71,7 @@ Sum of ratios = 1.000000 (asserted 1 within 1e-6). Components needed for 95% of 
 - the late-night segment sits high on PC2;
 - the deal-seekers sit low on PC2.
 
-**Limitations of PCA for these data.** PCA finds only linear combinations of the features and ranks them by variance, and variance is not the same as business relevance. A direction with little variance, such as a small group's late-night habit, can matter most commercially. Each component also mixes all four behaviours, so the axes have no direct business meaning, and two of the four inputs are shares bounded between 0 and 1, which PCA treats as unbounded.
+**Limitations of PCA for these data.** PCA finds only linear combinations ranked by variance, and variance is not business relevance: a low-variance direction such as a small group's late-night habit can matter most commercially. Each component also mixes all four behaviours, so the axes have no direct business meaning and cannot be acted on the way the original columns can.
 
 ## 3–4. Abnormal-basket detection
 
@@ -103,9 +103,9 @@ Evidence for the z-score discussion: skewness of `order_value_inr` (all cleaned 
 
 **Deployment choice** (at most 120 words)
 
-Deploy the isolation forest at contamination 0.01 (F1 0.975). The z-score rule scored perfectly only because these baskets (INR 14,000 and above, z ≥ 4.87) lie far beyond even an inflated cut-off.
+Deploy the isolation forest at contamination 0.01: in the table it catches 117 of 120 injected baskets with 3 false alarms (F1 0.975). The z-score rule scored perfectly only because these baskets (INR 14,000 and above, z ≥ 4.87) lie far beyond even an inflated cut-off.
 
-A z-score rule fails under strong skew, where the mean and standard deviation describe the bulk poorly, and under masking, where many extremes inflate the standard deviation. Both conditions are present here: the skewness is 10.5 (10.6 in Part A), and the 120 extremes inflate the standard deviation 6.3×, lifting the cut-off from about INR 2,060 to INR 9,180. Moderately abnormal baskets would pass. The isolation forest needs neither statistic and also uses item counts.
+A z-score rule fails under strong skew, where the mean and standard deviation describe the bulk poorly, and under masking, where extremes inflate the standard deviation. Both conditions are present here: skewness 10.5 (10.6 in Part A), and the 120 extremes inflate the standard deviation 6.3×, lifting the cut-off from about INR 2,060 to INR 9,180, so moderately abnormal baskets would pass. The isolation forest needs neither statistic and also uses item counts.
 
 ## 5. Item-based collaborative filtering
 
@@ -153,5 +153,5 @@ Ratings: **19,694** in a 3,000 × 80 user-restaurant matrix; sparsity = 1 − 19
 **The top-5 lists.**
 
 - Users 1 and 2 match the reference run (71, 58, 56, 46, 6 and 42, 68, 10, 8, 59).
-- User 3 has only three ratings (restaurants 2 and 39 rated 2, restaurant 28 rated 4; mean 2.67). For most candidate restaurants the only positive-similarity neighbour among them is restaurant 28, so the prediction collapses to that single rating, 4.0. Many restaurants tie at exactly 4.0, and the tie-break by smaller id produces the list 1, 11, 12, 13, 14.
+- User 3 has only three ratings (restaurants 2 and 39 rated 2, restaurant 28 rated 4; mean 2.67). For most candidate restaurants the only positive-similarity neighbour among them is restaurant 28, so the prediction collapses to that single rating, 4.0. Many restaurants tie at exactly 4.0, and the tie-break by smaller id produces the list 1, 11, 12, 13, 14. This is the reference list; the brief describes these values as "the user's mean of 4.0", but the user's mean is 2.67 and the 4.0 comes from the formula's single-neighbour term.
 - This shows the weakness of item-based filtering for users with very few ratings. For them a popularity- or segment-based fallback would give more useful recommendations.

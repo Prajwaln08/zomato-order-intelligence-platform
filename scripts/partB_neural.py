@@ -5,6 +5,7 @@ Inputs are produced by the fitted Stage 2 preprocessing; early stopping and the 
 validation part of the training set; the test set only reports the final comparison.
 """
 import json
+from pathlib import Path
 
 import joblib
 import numpy as np
@@ -24,7 +25,7 @@ torch.set_num_threads(1)                                            # bit-for-bi
 
 train, test = pd.read_csv("data/train.csv"), pd.read_csv("data/test.csv")
 stage2 = joblib.load("models/cancel_pipeline.joblib")
-stage2_threshold = json.load(open("models/cancel_threshold.json"))["threshold"]
+stage2_threshold = json.loads(Path("models/cancel_threshold.json").read_text())["threshold"]
 prep = stage2[:-1]                                                  # the fitted Stage 2 preprocessing (build_features + column transformer)
 X, X_test = prep.transform(train).astype(np.float32), prep.transform(test).astype(np.float32)
 y, y_test = train["cancelled"].to_numpy(np.float32), test["cancelled"].to_numpy()

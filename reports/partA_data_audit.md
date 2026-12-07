@@ -150,6 +150,7 @@ Mean delivery time: clear **51.52** min, rain **57.47** min. City means (min): B
 | 1 clear vs rain (Mann-Whitney U) | 5,216,525 | 3.270e-65 | 0.05 | reject H0 | rank-biserial r (positive = rain slower) = 0.248 |
 | 2 five cities (Kruskal-Wallis H) | 2.9936 | 0.5589 | 0.05 | fail to reject H0 | epsilon squared = -0.0001 |
 | 3 payment_mode × cancelled (chi-square) | 182.2249 | 2.917e-39 | 0.05 | reject H0 | Cramér's V = 0.138 |
+| 4 mean delivery_time_min vs 60 min (one-sample z) | -40.8762 | < 1e-300 | 0.05 | reject H0 | x̄ − 60 = -6.083 min; 95% CI [53.625, 54.208] |
 
 **Test 3: observed frequencies**
 
@@ -171,7 +172,7 @@ Mean delivery time: clear **51.52** min, rain **57.47** min. City means (min): B
 
 Cancellation rate by payment mode: card 0.0496, cod 0.1356, upi 0.0500, wallet 0.0417.
 
-**Test 4: 95% confidence interval of mean delivery_time_min** (x̄ ± 1.96·s/√n, n = 9,568): x̄ = **53.917** min, CI = **[53.625, 54.208]** min.
+**Test 4: 95% confidence interval of mean delivery_time_min** (x̄ ± 1.96·s/√n, n = 9,568): x̄ = **53.917** min, CI = **[53.625, 54.208]** min. The matching two-sided one-sample z-test of H0: mean = 60 min gives z = **-40.88**, p = **< 1e-300** → reject H0 (60 min lies outside the interval).
 <!-- /AUTO:tests -->
 
 ### Test write-up
@@ -179,7 +180,7 @@ Cancellation rate by payment mode: card 0.0496, cod 0.1356, upi 0.0500, wallet 0
 **Test 1 — clear vs rain delivery time.**
 H0: delivery times in clear and rainy weather come from the same distribution (no difference in typical delivery time). H1: they differ.
 Choice of test: both Shapiro-Wilk samples reject normality (p < 0.05; delivery time is right-skewed), so the t-test assumption fails and the Mann-Whitney U test, which needs no normality, is used. Statistic U = 5,216,525, p = 3.3e-65 < 0.05 → reject H0.
-Decision: rain makes deliveries measurably slower (about 6 minutes on average, a medium effect, r = 0.25), so the ETA shown to customers must account for weather.
+Decision: rain makes deliveries measurably slower (about 6 minutes on average, a small-to-medium effect, rank-biserial r = 0.25), so the ETA shown to customers must account for weather.
 
 **Test 2 — delivery time across the five cities.**
 H0: delivery time has the same distribution in all five cities. H1: at least one city differs.
@@ -194,6 +195,9 @@ Why this is not causation: the test only shows that the two variables move toget
 
 **Test 4 — 95% confidence interval of mean delivery time.**
 x̄ = 53.917 min, 95% CI = [53.625, 54.208] min.
+H0: the mean delivery time equals 60 minutes, the lateness line used in the share-over-60 table. H1: it differs from 60 minutes.
+The one-sample z-test that matches the interval gives z = −40.88 and p < 1e-300 < 0.05 → reject H0; equivalently, 60 lies far outside the interval.
+Decision: the average order arrives about 6 minutes before the 60-minute mark, so lateness is driven by the slow tail (rain, long distances), not by the typical order.
 Interpretation: if we repeated the sampling many times, about 95% of intervals built this way would contain the true mean delivery time; it does **not** mean that 95% of individual orders arrive within this range (individual orders vary far more).
 
 **Type I and Type II errors for test 1.**

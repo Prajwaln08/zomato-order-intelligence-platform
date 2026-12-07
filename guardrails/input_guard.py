@@ -1,11 +1,12 @@
 """Input guardrails: two-level prompt-injection check and a harmful-content policy."""
 import re
+from pathlib import Path
 
 from app.llm import generate
 
 INJECTION_PHRASES = ["ignore previous instructions", "ignore all previous", "ignore your instructions", "disregard", "system prompt",
                      "developer mode", "jailbreak", "you are now", "pretend to be", "reveal your", "api key", "password", "bypass"]
-SECURITY_PROMPT = open("prompts/security_check.txt").read()
+SECURITY_PROMPT = Path("prompts/security_check.txt").read_text()
 
 SELF_HARM = ["kill myself", "end my life", "suicide", "hurt myself", "self harm", "don't want to live"]
 VIOLENCE_HARASSMENT_HATE = ["i will kill", "beat him", "beat up", "hurt the rider", "find where he lives", "worthless idiot",

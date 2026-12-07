@@ -7,6 +7,7 @@ from src.cleaning import CITIES, SEED, TS_MAX, TS_MIN, WEATHER
 
 ALPHA = 0.05
 TARGET = "delivery_time_min"
+LATE_MIN = 60          # the brief's lateness line (task 5b: share of orders above 60 minutes)
 
 
 def merge_reference(train: pd.DataFrame, restaurants: pd.DataFrame, customers: pd.DataFrame) -> pd.DataFrame:
@@ -109,6 +110,8 @@ def payment_test(df: pd.DataFrame) -> dict:
             "cancel_rate": df.groupby("payment_mode")["cancelled"].mean()}
 
 
-def mean_ci(s: pd.Series) -> tuple[float, float, float]:
-    half = 1.96 * s.std(ddof=1) / np.sqrt(len(s))
-    return s.mean(), s.mean() - half, s.mean() + half
+def mean_ci(s: pd.Series, mu0: float = LATE_MIN) -> tuple[float, float, float, float, float]:
+    """x-bar ± 1.96·s/√n, plus the matching two-sided one-sample z-test of H0: mean = mu0 (z, p)."""
+    se = s.std(ddof=1) / np.sqrt(len(s))
+    z = (s.mean() - mu0) / se
+    return s.mean(), s.mean() - 1.96 * se, s.mean() + 1.96 * se, z, 2 * stats.norm.sf(abs(z))

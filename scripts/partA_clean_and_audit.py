@@ -8,13 +8,22 @@ import numpy as np
 import pandas as pd
 
 from src import audit
-from src.cleaning import (CITIES, WEATHER, clean_orders, flag_outliers, impute_train_test, load_raw,
-                          missing_cells, split_orders, validate_clean)
+from src.cleaning import (
+                          CITIES,
+                          WEATHER,
+                          clean_orders,
+                          flag_outliers,
+                          impute_train_test,
+                          load_raw,
+                          missing_cells,
+                          split_orders,
+                          validate_clean,
+)
 from src.report import md_table, write_section
 
 REPORT = "reports/partA_data_audit.md"
 f4 = lambda v: f"{v:.4f}"
-pv = lambda p: f"{p:.3e}" if p < 1e-4 else f"{p:.4f}"
+pv = lambda p: "< 1e-300" if p == 0 else f"{p:.3e}" if p < 1e-4 else f"{p:.4f}"   # 0 only through floating-point underflow
 
 # ---- tasks 2-3: clean and validate -----------------------------------------------------------
 raw = load_raw()
@@ -77,12 +86,12 @@ write_section(REPORT, "quality", md_table(quality))
 t1 = audit.weather_test(train_imp)
 t2 = audit.city_test(train_imp, t1["normal"])
 t3 = audit.payment_test(train_imp)
-mean, ci_lo, ci_hi = audit.mean_ci(train_imp[audit.TARGET])
+mean, ci_lo, ci_hi, z4, p4 = audit.mean_ci(train_imp[audit.TARGET])
 decide = lambda p: "reject H0" if p < audit.ALPHA else "fail to reject H0"
 print(f"test 1 {t1['test']}: stat {t1['statistic']:.1f}, p {pv(t1['p'])} -> {decide(t1['p'])}")
 print(f"test 2 {t2['test']}: stat {t2['statistic']:.3f}, p {pv(t2['p'])} -> {decide(t2['p'])}")
 print(f"test 3 chi-square: stat {t3['statistic']:.3f}, dof {t3['dof']}, p {pv(t3['p'])} -> {decide(t3['p'])}")
-print(f"test 4 95% CI of mean delivery time: {mean:.3f} [{ci_lo:.3f}, {ci_hi:.3f}] min")
+print(f"test 4 95% CI of mean delivery time: {mean:.3f} [{ci_lo:.3f}, {ci_hi:.3f}] min | z vs {audit.LATE_MIN} min {z4:.2f}, p {pv(p4)} -> {decide(p4)}")
 
 sw = "; ".join(f"{w}: W = {s:.4f}, p = {pv(p)}" for w, (s, p) in t1["shapiro"].items())
 tests = pd.DataFrame([
@@ -91,7 +100,9 @@ tests = pd.DataFrame([
     {"test": f"2 five cities ({t2['test']})", "statistic": t2["statistic"], "p_value": pv(t2["p"]), "alpha": audit.ALPHA,
      "decision": decide(t2["p"]), "effect_size": f"{t2['effect_name']} = {t2['effect']:.4f}"},
     {"test": "3 payment_mode × cancelled (chi-square)", "statistic": t3["statistic"], "p_value": pv(t3["p"]), "alpha": audit.ALPHA,
-     "decision": decide(t3["p"]), "effect_size": f"{t3['effect_name']} = {t3['effect']:.3f}"}])
+     "decision": decide(t3["p"]), "effect_size": f"{t3['effect_name']} = {t3['effect']:.3f}"},
+    {"test": f"4 mean delivery_time_min vs {audit.LATE_MIN} min (one-sample z)", "statistic": z4, "p_value": pv(p4), "alpha": audit.ALPHA,
+     "decision": decide(p4), "effect_size": f"x̄ − {audit.LATE_MIN} = {mean - audit.LATE_MIN:.3f} min; 95% CI [{ci_lo:.3f}, {ci_hi:.3f}]"}])
 write_section(REPORT, "tests", "\n".join([
     f"**Normality check (Shapiro-Wilk, 500 random training rows per group, seed 42):** {sw}. "
     f"Both normal: **{t1['normal']}** → test 1 uses the **{t1['test']}** on the full clear (n = {t1['n'][0]:,}) and rain (n = {t1['n'][1]:,}) groups, "
@@ -103,5 +114,6 @@ write_section(REPORT, "tests", "\n".join([
     "**Test 3: expected frequencies under independence**", "", md_table(t3["expected"].rename(columns={0: "completed (0)", 1: "cancelled (1)"}).reset_index(), 2), "",
     "Cancellation rate by payment mode: " + ", ".join(f"{k} {v:.4f}" for k, v in t3["cancel_rate"].items()) + ".", "",
     f"**Test 4: 95% confidence interval of mean delivery_time_min** (x̄ ± 1.96·s/√n, n = {len(train_imp):,}): "
-    f"x̄ = **{mean:.3f}** min, CI = **[{ci_lo:.3f}, {ci_hi:.3f}]** min."]))
+    f"x̄ = **{mean:.3f}** min, CI = **[{ci_lo:.3f}, {ci_hi:.3f}]** min. The matching two-sided one-sample z-test of H0: mean = {audit.LATE_MIN} min "
+    f"gives z = **{z4:.2f}**, p = **{pv(p4)}** → {decide(p4)} ({audit.LATE_MIN} min lies {'outside' if not ci_lo <= audit.LATE_MIN <= ci_hi else 'inside'} the interval)."]))
 print(f"report updated: {REPORT}")

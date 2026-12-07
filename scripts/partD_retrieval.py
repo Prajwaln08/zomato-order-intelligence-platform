@@ -3,16 +3,17 @@
 Run from the repository root (after partD_build_index.py):  PYTHONPATH=. python scripts/partD_retrieval.py
 """
 import json
+from pathlib import Path
 
 import pandas as pd
 
-from app.retrieval import RERANK_ID, bm25, dense, hybrid, rerank, tokenize
+from app.retrieval import RERANK_ID, TEXTS, bm25, dense, hybrid, rerank, tokenize
 from src.report import md_table, write_section
 
 REPORT = "reports/partD_support_assistant.md"
 RETRIEVERS = {"dense": dense, "bm25": bm25, "hybrid_rrf": hybrid, "rerank": rerank}
 
-golden = json.load(open("data/golden_set.json"))
+golden = json.loads(Path("data/golden_set.json").read_text())
 rows = []
 for n, g in enumerate(golden, 1):
     row = {"#": n, "question": g["question"], "expected": g["expected_doc_id"]}
@@ -36,7 +37,7 @@ weak = ranks[ranks[list(RETRIEVERS)].apply(lambda r: any(v == "miss" or v > 3 fo
 detail = []
 for r in weak.itertuples():
     q_tokens = set(tokenize(r.question))
-    doc_tokens = set(tokenize(next(d for d in json.load(open("data/help_center.json")) if d["doc_id"] == r.expected)["text"] + " " + r.expected))
+    doc_tokens = set(tokenize(TEXTS[r.expected]))                              # the indexed "<doc_id>: <text>" string
     detail.append({"#": r[1], "question": r.question, "expected": r.expected,
                    **{f"{k} rank (top-1)": f"{getattr(r, k)} ({getattr(r, k + '_top1')})" for k in RETRIEVERS},
                    "shared_tokens_with_expected_doc": ", ".join(sorted(q_tokens & doc_tokens)) or "none"})

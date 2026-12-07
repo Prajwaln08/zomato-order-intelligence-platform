@@ -2,6 +2,7 @@
 import json
 import re
 from functools import cache
+from pathlib import Path
 
 import chromadb
 import numpy as np
@@ -11,7 +12,7 @@ EMBED_ID, EMBED_REVISION = "sentence-transformers/all-MiniLM-L6-v2", "1110a243fd
 RERANK_ID, RERANK_REVISION = "cross-encoder/ms-marco-MiniLM-L6-v2", "233902d25c440f23af6f7d6e94d2946bac0bee0a"
 STORE, COLLECTION, EMBED_DIM = "chroma_store", "help_center", 384
 
-DOCS = json.load(open("data/help_center.json"))
+DOCS = json.loads(Path("data/help_center.json").read_text())
 IDS = [d["doc_id"] for d in DOCS]
 TEXTS = {d["doc_id"]: f"{d['doc_id']}: {d['text']}" for d in DOCS}        # the indexed string, for every retriever
 
