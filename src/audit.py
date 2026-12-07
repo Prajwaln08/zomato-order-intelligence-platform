@@ -59,7 +59,7 @@ def data_quality(raw: pd.DataFrame, clean: pd.DataFrame) -> pd.DataFrame:
     rows = [
         ("accuracy", "items = 0", int((d["items"] == 0).sum()), "step 4"),
         ("accuracy", "negative distance_km (-1.0)", int((d["distance_km"] < 0).sum()), "step 4"),
-        ("completeness", "empty distance_km / prep_time_min / rider_load cells", int(d[["distance_km", "prep_time_min", "rider_load"]].isna().sum().sum()), "kept; imputed after the split (task 4)"),
+        ("completeness", "rows with an empty distance_km, prep_time_min or rider_load", int(d[["distance_km", "prep_time_min", "rider_load"]].isna().any(axis=1).sum()), "kept; imputed after the split (task 4)"),
         ("completeness", "weather stored as the text NA", int((d["weather"] == "NA").sum()), "step 2 (text NA to missing)"),
         ("consistency", "order_ts in DD/MM/YYYY HH:MM", int(d["order_ts"].str.contains("/").sum()), "step 3"),
         ("consistency", "city with wrong case, stray spaces or 'Bangalore'", int(city_bad.sum()), "step 2"),
