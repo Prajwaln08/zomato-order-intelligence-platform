@@ -1,0 +1,45 @@
+{
+ "eta": {
+  "name": "lasso (R05)",
+  "version": "b278ef753327",
+  "file": "models/eta_pipeline.joblib",
+  "raw_inputs": [
+   "restaurant_id",
+   "order_ts",
+   "city",
+   "items",
+   "order_value_inr",
+   "distance_km",
+   "rider_load",
+   "weather",
+   "payment_mode",
+   "promo_used"
+  ],
+  "features": [
+   "items",
+   "distance_km",
+   "rider_load",
+   "promo_used",
+   "log_order_value",
+   "avg_prep_min",
+   "rating",
+   "price_tier",
+   "hour_sin",
+   "hour_cos",
+   "is_peak",
+   "restaurant_freq",
+   "dist_x_rain",
+   "city",
+   "weather",
+   "payment_mode",
+   "cuisine",
+   "distance_band"
+  ],
+  "val_rmse_by_band": {
+   "long": 5.663,
+   "medium": 5.1435,
+   "short": 4.2977,
+   "unknown": 13.1242
+  }
+ }
+}

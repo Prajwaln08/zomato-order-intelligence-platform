@@ -54,6 +54,7 @@ Run from the repository root, in this order:
 |---|---|---|
 | 1 | `python data/generate_data.py` | `orders.csv rows: 12400 \| unique order_id: 12000 \| duplicates: 400` (+ cancel rate 0.0653, 19,694 interactions) |
 | 2 | `PYTHONPATH=. python scripts/partA_clean_and_audit.py` | `cleaned rows: 11,960 (all task-3 assertions passed)`; writes the four split files and `reports/partA_data_audit.md` |
+| 3 | `PYTHONPATH=. python scripts/partB_eta.py` (about 20 s) | `chosen R05 lasso: test RMSE 5.570, MAE 4.153, R² 0.8574 \| 62.2% below baseline -> 30% target MET`; writes `models/eta_pipeline.joblib`, `models/model_meta.json`, `experiments/experiment_log.csv` and `reports/partB_eta_model.md` |
 
 More steps are added here as each Part is completed.
 
