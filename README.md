@@ -30,6 +30,7 @@ guardrails/    input_guard.py, output_guard.py
 mlops/         pipeline_gates.py, monitoring.py, drift.py
 tests/         api_checks.py
 docs/          verification log, model cards, decision records
+demo/          web demo: server.py, the web front end in web/, and export_static.py for the static copy
 ```
 
 `logs/` and `chroma_store/` are created at runtime and are gitignored on purpose.
@@ -92,6 +93,22 @@ docker run --rm -p 8000:8000 zomato-oip:latest
 ```
 
 The image holds the code, data and models, so every endpoint except `/support/ask` works in it. `/support/ask` needs the gitignored Chroma store and the downloaded language models; without them it returns the refusal string with `refused` true.
+
+## Web demo
+
+`demo/` puts the same saved models, assistant and monitoring behind a web front end for people outside the course: an order simulator with a delivery timeline and the reasons behind each risk score, the support assistant with a step-by-step guardrail trace, live drift and fairness controls, customer segments and recommendations. It reuses `src/`, `app/`, `guardrails/` and `mlops/` unchanged and is not part of the graded API.
+
+```bash
+PYTHONPATH=. uvicorn demo.server:app --port 7860     # then open localhost:7860 in a browser
+```
+
+The front end also runs without a server, as static files (published from this repository with GitHub Pages by `.github/workflows/pages.yml`). Both served models are linear, so in that mode the browser scores orders with the saved pipelines' exported parameters; on 300 test orders the largest difference from the Python predictions is below 1e-13. The assistant panel then replays recorded runs of the real pipeline and labels them as recorded. Rebuild the static data after retraining with:
+
+```bash
+PYTHONPATH=. python demo/export_static.py --assistant   # writes demo/web/data/; --assistant records the assistant runs
+```
+
+The name is marked Zomato* because this is an independent case study on synthetic data, not affiliated with or endorsed by Zomato.
 
 ## Data
 
