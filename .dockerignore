@@ -25,3 +25,6 @@ instructions.md
 decision_logger.md
 red_team.md
 showcase/
+# web demo, not part of the API image
+demo/
+.github/
