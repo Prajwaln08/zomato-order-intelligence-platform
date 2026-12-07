@@ -58,6 +58,10 @@ Run from the repository root, in this order:
 | 4 | `PYTHONPATH=. python scripts/partB_cancel.py` (about 10 s) | `test: PR-AUC 0.3447, ROC-AUC 0.8086 \| cost per 1,000 at 0.13: INR 5349.1 (recall 0.516, precision 0.248) vs at 0.50: INR 7130.0`; writes `models/cancel_pipeline.joblib`, `models/cancel_threshold.json` and `reports/partB_cancel_risk.md` |
 | 5 | `PYTHONPATH=. python scripts/partB_neural.py` (about 5 s) | `test MLP challenger: threshold 0.62, PR-AUC 0.3228, recall 0.535, precision 0.193, cost INR 5869.6 per 1,000`; writes `models/cancel_mlp.pt` and `reports/partB_neural_challenger.md` |
 | 6 | `PYTHONPATH=. python scripts/partC_customer_intelligence.py` (about 2 s) | `ratings 19,694, 3000 users x 80 restaurants, sparsity 0.9179 \| test RMSE global 1.1751 vs item-based 1.0055`; writes `reports/partC_customer_intelligence.md` |
+| 7 | `PYTHONPATH=. python scripts/partD_build_index.py` (about 5 s; downloads the models on first use) | `collection 'help_center': count 18, space cosine, vectors (18, 384), unit length asserted`; rebuilds the gitignored `chroma_store/` |
+| 8 | `PYTHONPATH=. python scripts/partD_triage.py` (about 2 min) | `triage_few_shot: accuracy 0.80, invalid rate 0.00` |
+| 9 | `PYTHONPATH=. python scripts/partD_retrieval.py` (about 3 s) | `best retriever by MRR (then Hit@3): rerank` |
+| 10 | `PYTHONPATH=. python scripts/partD_assistant.py` (about 2 min) | `chosen threshold 0.30` and the judge means; writes `reports/partD_support_assistant.md` |
 
 More steps are added here as each Part is completed.
 
@@ -105,7 +109,8 @@ All data is synthetic and produced by `data/generate_data.py` (seed 2026), commi
 | Dependency | Choice |
 |---|---|
 | Python stack | Python 3.12 on Apple silicon (arm64) with current wheels (not the Intel-Mac stack), exact versions pinned in `requirements.txt` |
-| Language model | to be decided in Part D |
-| Embedding model | to be decided in Part D |
-| Cross-encoder | to be decided in Part D |
+| Language model | Local `Qwen/Qwen2.5-0.5B-Instruct` through Hugging Face transformers on CPU (revision `7ae557604adf67be50417f59c2c2f167def9a775`); used for triage, answers, the level-2 security check and the judge. No stub. |
+| Embedding model | Local `sentence-transformers/all-MiniLM-L6-v2`, 384-dimensional, normalised (revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`) |
+| Cross-encoder | Local `cross-encoder/ms-marco-MiniLM-L6-v2` (revision `233902d25c440f23af6f7d6e94d2946bac0bee0a`) |
+| Vector store | ChromaDB in-process, persisted to the gitignored `chroma_store/`, cosine space; rebuilt by `scripts/partD_build_index.py` |
 | Docker | to be decided in Part E |
