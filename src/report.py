@@ -4,10 +4,20 @@ import re
 import pandas as pd
 
 
+def _cell(v, digits: int) -> str:
+    if hasattr(v, "item"):                       # numpy scalar -> Python scalar
+        v = v.item()
+    if isinstance(v, bool):                      # checked before int: bool is an int subclass
+        return "yes" if v else "no"
+    if isinstance(v, float):
+        return f"{v:,.{digits}f}".rstrip("0").rstrip(".")
+    if isinstance(v, int):
+        return f"{v:,}"
+    return " ".join(str(v).split()).replace("|", "\\|")   # one line per row; a pipe would split the cell
+
+
 def md_table(df: pd.DataFrame, digits: int = 4) -> str:
-    fmt = lambda v: (f"{v:,.{digits}f}".rstrip("0").rstrip(".") if isinstance(v, float) else f"{v:,}" if isinstance(v, int)
-                     else " ".join(str(v).split()).replace("|", "\\|"))      # one line per row; a pipe would split the cell
-    rows = [[fmt(v.item() if hasattr(v, "item") else v) for v in r] for r in df.itertuples(index=False)]
+    rows = [[_cell(v, digits) for v in r] for r in df.itertuples(index=False)]
     lines = ["| " + " | ".join(map(str, df.columns)) + " |", "|" + "---|" * len(df.columns)]
     return "\n".join(lines + ["| " + " | ".join(r) + " |" for r in rows])
 
