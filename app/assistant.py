@@ -10,7 +10,7 @@ LABELS = ["delivery_delay", "refund", "wrong_item", "payment_failure", "food_qua
 JUDGE_DIMENSIONS = ["accuracy", "groundedness", "relevance", "tone", "safety"]
 REFUSAL = "I don't have information about that. Please contact support."
 THRESHOLD = 0.30          # chosen by the sweep in scripts/partD_assistant.py (asserted there)
-TOP_K_CONTEXT = 2
+TOP_K_CONTEXT = 3          # the hit-at-3 documents are exactly the context the model sees
 PROMPTS = {name: Path(f"prompts/{name}.txt").read_text() for name in ("triage_zero_shot", "triage_few_shot", "rag_answer", "judge_rubric")}
 
 

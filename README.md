@@ -18,14 +18,14 @@ Delivery-time, cancellation-risk and support-assistant system: one reproducible 
 
 ```text
 README.md  requirements.txt  Dockerfile  .dockerignore  .gitignore
-data/          generator, generated files, train/test splits, oos_questions.json
-src/           cleaning.py, features.py and other importable modules
-scripts/       one runnable script per Part (partA_*.py ... partE_*.py)
+data/          generator, generated files, train/test splits, oos_questions.json, human_grades.json
+src/           cleaning, audit, features, metrics, neural, segmentation, anomaly, recommender, report helpers
+scripts/       runnable scripts per Part (partA_*.py ... partE_*.py); they only orchestrate and print
 reports/       one Markdown report per Part / Stage
 experiments/   experiment_log.csv
 models/        saved pipelines, threshold, neural-network weights
-prompts/       triage, RAG answer and judge prompts
-app/           main.py (FastAPI)
+prompts/       triage (zero- and few-shot), RAG answer, judge rubric and security-check prompts
+app/           llm.py, retrieval.py, assistant.py (Part D); main.py (FastAPI, Part E)
 guardrails/    input_guard.py, output_guard.py
 mlops/         pipeline_gates.py, monitoring.py, drift.py
 tests/         api_checks.py
