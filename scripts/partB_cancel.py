@@ -62,10 +62,6 @@ spw = (y == 0).sum() / (y == 1).sum()
 XGB_PARAMS = {"max_depth": 2, "learning_rate": 0.05, "n_estimators": 300, "subsample": 0.8, "colsample_bytree": 0.8}   # shallow: default depth 6 overfits
 
 
-def cm_frame(cm: np.ndarray) -> pd.DataFrame:
-    return pd.DataFrame({"": ["actual 0 (completed)", "actual 1 (cancelled)"], "predicted 0": cm[:, 0], "predicted 1": cm[:, 1]})
-
-
 def class_metrics(y_true, flag) -> dict:
     return {"precision": precision_score(y_true, flag, zero_division=0), "recall": recall_score(y_true, flag),
             "f1": f1_score(y_true, flag, zero_division=0)}
@@ -139,7 +135,8 @@ print(f"best by mean CV PR-AUC: {best.approach} | gap to {second.approach}: {bes
 print("SMOTE pipeline steps:", [n for n, _ in approaches["(c) logistic regression + SMOTE (training folds only)"].steps])
 write_section(REPORT, "compare", f"Stratified 5-fold CV on the training set (shuffle, seed 42; the same folds for every approach). Precision, recall and F1 at "
               f"threshold 0.5; PR-AUC is average precision. `scale_pos_weight` = {spw:.4f} (negatives / positives in the training labels). "
-              f"XGBoost uses {json.dumps(XGB_PARAMS)}; with the library defaults (depth 6, learning rate 0.3) its CV PR-AUC is only "
+              f"XGBoost uses {json.dumps(XGB_PARAMS)}, shallow settings fixed by hand to limit overfitting and checked only with this training-set CV "
+              f"(the test set played no part); with the library defaults (depth 6, learning rate 0.3) its CV PR-AUC is only "
               f"{xgb_default.mean():.4f} ± {xgb_default.std():.4f} (overfitting the 626 positives). Sorted by mean PR-AUC.\n\n" + md_table(comp)
               + f"\n\nChosen by mean CV PR-AUC: **{best.approach}**. Gap to the runner-up ({second.approach}): **{best.pr_auc - second.pr_auc:.4f}**, "
               + ("which is **smaller than one fold standard deviation: a near-tie**; the stated criterion still decides." if near_tie
@@ -152,13 +149,14 @@ write_section(REPORT, "compare", f"Stratified 5-fold CV on the training set (shu
 tree_prep = make_pipeline(None, freq, linear=False)[:-1].fit(train)
 X_tr, X_te, names = tree_prep.transform(train), tree_prep.transform(test), tree_prep.named_steps["prep"].get_feature_names_out()
 full_tree = DecisionTreeClassifier(criterion="gini", random_state=SEED).fit(X_tr, y)
-prune = GridSearchCV(DecisionTreeClassifier(criterion="gini", random_state=SEED),
-                     {"max_depth": [2, 3, 4], "min_samples_leaf": [10, 25, 50, 100, 200]}, cv=skf, scoring="average_precision").fit(X_tr, y)
-pruned = prune.best_estimator_
+prune = GridSearchCV(make_pipeline(DecisionTreeClassifier(criterion="gini", random_state=SEED), freq, linear=False),   # preprocessing refitted per fold
+                     {"model__max_depth": [2, 3, 4], "model__min_samples_leaf": [10, 25, 50, 100, 200]}, cv=skf, scoring="average_precision").fit(train, y)
+pruned = prune.best_estimator_.named_steps["model"]          # refitted on the whole training set, so it matches X_tr
+best_tree = {k.removeprefix("model__"): v for k, v in prune.best_params_.items()}
 tree_tab = pd.DataFrame([{"tree": label, "depth": t.get_depth(), "leaves": t.get_n_leaves(),
                           "train_pr_auc": average_precision_score(y, t.predict_proba(X_tr)[:, 1]),
                           "test_pr_auc": average_precision_score(y_test, t.predict_proba(X_te)[:, 1])}
-                         for label, t in (("unlimited depth", full_tree), (f"pruned {json.dumps(prune.best_params_)}", pruned))])
+                         for label, t in (("unlimited depth", full_tree), (f"pruned {json.dumps(best_tree)}", pruned))])
 tree_tab["train_minus_test"] = tree_tab.train_pr_auc - tree_tab.test_pr_auc
 p1 = y.mean()
 gini_hand = 1 - (p1 ** 2 + (1 - p1) ** 2)
@@ -227,16 +225,20 @@ for label, i in picks.items():
     assert abs(base + sv[i].sum() - margin[i]) < 1e-4, "SHAP additivity failed"
     top3 = np.argsort(-np.abs(sv[i]))[:3]
     r = test.iloc[i]
-    local.append({"order": label, "order_id": int(r.order_id), "raw order": f"{r.distance_km} km, load {r.rider_load}, {r.payment_mode}, {r.weather}, "
+    local.append({"order": label, "order_id": int(r.order_id), "raw order": f"{r.distance_km} km, load {'missing (imputed)' if pd.isna(r.rider_load) else int(r.rider_load)}, {r.payment_mode}, {r.weather}, "
                   f"INR {r.order_value_inr:.0f}, promo {r.promo_used}", "P(cancel)": p_x[i], "base_value (log-odds)": base,
                   "sum_shap": sv[i].sum(), "margin": margin[i], "additivity_error": abs(base + sv[i].sum() - margin[i])}
                  | {f"top{k + 1}": f"{feat[j]} = {X_shap[i, j]:.3g} → {sv[i, j]:+.3f}" for k, j in enumerate(top3)})
     print(f"SHAP {label}: order {local[-1]['order_id']}, p {p_x[i]:.4f}, base {base:.4f} + sum {sv[i].sum():.4f} = margin {margin[i]:.4f} (asserted 1e-4)")
 print("SHAP global top-5:", list(glob.index))
+coef = pd.Series(final.named_steps["model"].coef_[0], index=final.named_steps["prep"].get_feature_names_out())
+lr_coef = coef.reindex(coef.abs().sort_values(ascending=False).index).head(8).rename("coefficient").rename_axis("feature").reset_index()
 write_section(REPORT, "shap", "**Global importance: five features with the highest mean |SHAP| (XGBoost, test set, log-odds units)**\n\n"
               + md_table(glob.rename("mean_abs_shap").rename_axis("feature").reset_index())
               + "\n\n**Three test orders** (feature values are after preprocessing: numeric columns standardised, dummies 0/1; contributions in log-odds; "
-                "additivity asserted: base + ΣSHAP = `predict(X, output_margin=True)` within 1e-4)\n\n" + md_table(pd.DataFrame(local), 4))
+                "additivity asserted: base + ΣSHAP = `predict(X, output_margin=True)` within 1e-4)\n\n" + md_table(pd.DataFrame(local), 4)
+              + "\n\n**For comparison: the eight largest coefficients of the served logistic regression** (log-odds per standard deviation for a "
+                "numeric feature, versus the baseline category for a dummy)\n\n" + md_table(lr_coef, 3))
 
 # ---- task 16: artefacts ---------------------------------------------------------------------------
 joblib.dump(final, MODEL, compress=3)

@@ -206,7 +206,7 @@ XGBoost with early stopping (patience 50, evaluated on the ETA validation split 
 
 **Trees versus linear models.** Both ensembles still trail the linear models by about 0.1 to 0.5 min of RMSE. Trees approximate the straight-line distance effect with steps, while the linear model captures it exactly.
 
-**Why the two importance rankings differ.** Impurity importance is measured on the training data and credits every split. It favours continuous, many-valued features and splits redundant features (`distance_km` and the distance bands) between them. Permutation importance measures how much held-out RMSE rises when one feature is shuffled. A feature whose information is duplicated elsewhere therefore scores low, which is why `rider_load` appears there and `distance_band_short` does not.
+**Why the two importance rankings differ.** They may disagree because impurity importance is computed on the training data and favours many-valued features while sharing credit among redundant ones (`distance_km` and the distance bands), whereas permutation importance measures the rise in held-out RMSE when one feature is shuffled, so a feature duplicated elsewhere scores low there, which is why `rider_load` appears in the permutation ranking and `distance_band_short` does not.
 
 ## 6. Tuning, experiment log and the chosen model
 

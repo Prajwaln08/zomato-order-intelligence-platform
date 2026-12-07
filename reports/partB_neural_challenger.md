@@ -45,7 +45,7 @@ Total by formula **4289**; `sum(p.numel() for p in model.parameters())` = **4289
 
 ## 18–20. Loss, training loop, scheduler and early stopping
 
-**Loss.** `BCEWithLogitsLoss` (sigmoid and binary cross-entropy in one numerically stable step). `pos_weight` is set to negatives / positives in the training part, about 14, so a missed cancellation counts about as much as all the completed orders together.
+**Loss.** `BCEWithLogitsLoss` (sigmoid and binary cross-entropy in one numerically stable step). `pos_weight` is set to negatives / positives in the training part, about 14, so each cancelled order weighs as much as about 14 completed orders and the two classes carry roughly equal total weight in the loss.
 
 **Optimiser.** Adam, learning rate 1e-3.
 
