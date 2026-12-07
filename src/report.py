@@ -5,7 +5,8 @@ import pandas as pd
 
 
 def md_table(df: pd.DataFrame, digits: int = 4) -> str:
-    fmt = lambda v: f"{v:,.{digits}f}".rstrip("0").rstrip(".") if isinstance(v, float) else f"{v:,}" if isinstance(v, int) else str(v)
+    fmt = lambda v: (f"{v:,.{digits}f}".rstrip("0").rstrip(".") if isinstance(v, float) else f"{v:,}" if isinstance(v, int)
+                     else " ".join(str(v).split()).replace("|", "\\|"))      # one line per row; a pipe would split the cell
     rows = [[fmt(v.item() if hasattr(v, "item") else v) for v in r] for r in df.itertuples(index=False)]
     lines = ["| " + " | ".join(map(str, df.columns)) + " |", "|" + "---|" * len(df.columns)]
     return "\n".join(lines + ["| " + " | ".join(r) + " |" for r in rows])
