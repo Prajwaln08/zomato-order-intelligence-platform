@@ -102,6 +102,18 @@ No request body, identifier, question text or key is written.
 The run below sent 200 prediction requests (alternating ETA and cancel risk on 100 complete test rows), one invalid request and five support questions. The support latency is reported separately because the local language model dominates it.
 
 <!-- AUTO:monitoring -->
+**Latency in milliseconds, measured inside the service** (from the request reaching the endpoint to the response)
+
+| requests | p50 | p95 | p99 |
+|---|---|---|---|
+| 200 prediction requests (100 ETA + 100 cancel-risk) | 1.935 | 2.267 | 3.105 |
+| 5 support questions (local LLM) | 1,266.264 | 2,419.943 | 2,633.987 |
+
+**Metrics after the run**
+
+| total_predictions | total_errors | flagged_share_last_100_cancel_risk |
+|---|---|---|
+| 205 | 1 | 0.18 |
 <!-- /AUTO:monitoring -->
 
 **Why P99 matters more than the mean.** The P99 matters more than the mean because the slowest 1% of requests are the ones customers actually notice, and they hit every heavy user several times a day. An average can look healthy while those tail requests time out the checkout.
