@@ -50,17 +50,57 @@ On macOS, XGBoost needs the OpenMP runtime: `brew install libomp`.
 
 Run from the repository root, in this order:
 
-| Step | Command | Prints |
+| Step | Command | One-line result |
 |---|---|---|
-| 1 | `python data/generate_data.py` | row counts, cancel rate, sparsity |
+| 1 | `python data/generate_data.py` | `orders.csv rows: 12400 \| unique order_id: 12000 \| duplicates: 400` (+ cancel rate 0.0653, 19,694 interactions) |
+| 2 | `PYTHONPATH=. python scripts/partA_clean_and_audit.py` | `cleaned rows: 11,960 (all task-3 assertions passed)`; writes the four split files and `reports/partA_data_audit.md` |
 
 More steps are added here as each Part is completed.
+
+## Data
+
+All data is synthetic and produced by `data/generate_data.py` (seed 2026), committed unchanged together with every file it writes. With NumPy 2.5.5 and pandas 3.1.2 the self-report matches the brief exactly.
+
+### `orders.csv` (raw, deliberately dirty; 12,400 rows)
+
+| Column | Meaning |
+|---|---|
+| `order_id` | Order identifier |
+| `customer_id` | Joins to `customers.csv` |
+| `restaurant_id` | Joins to `restaurants.csv` |
+| `order_ts` | Order time, stored as text in two formats (`YYYY-MM-DD HH:MM` and `DD/MM/YYYY HH:MM`) |
+| `city` | Customer city, with inconsistent case, stray spaces and the spelling "Bangalore" |
+| `items` | Number of items in the basket |
+| `order_value_inr` | Basket value in Indian Rupees; some rows stored as text such as `INR 1,240` |
+| `distance_km` | Restaurant-to-customer distance |
+| `prep_time_min` | Kitchen preparation time |
+| `rider_load` | Orders already assigned to the rider |
+| `weather` | `clear`, `rain`, `heavy_rain`, or the text `NA` |
+| `payment_mode` | `upi`, `card`, `cod` or `wallet` |
+| `promo_used` | 1 if a promo code was used, else 0 |
+| `delivery_time_min` | Delivery time in minutes; target of Part B Stage 1 (ETA) |
+| `cancelled` | 1 if the order was cancelled; target of Part B Stage 2 (cancellation risk) |
+| `refund_issued` | 1 if a refund was issued; recorded after the order outcome (leaks the cancellation target) |
+
+### Other files
+
+| File | Contents |
+|---|---|
+| `restaurants.csv` | 240 restaurants: `restaurant_id`, `cuisine`, `rating`, `avg_prep_min`, `price_tier` (1 to 3) |
+| `customers.csv` | 1,800 customers: `customer_id`, `city`, `monthly_orders`, `avg_order_value_inr`, `promo_share`, `late_night_share` (three hidden behavioural segments; Part C) |
+| `interactions.csv` | Separate rating panel: `user_id`, `restaurant_id`, `rating` (1 to 5); 19,694 ratings, ~92% sparse. `user_id` is not the `customer_id` of `customers.csv` |
+| `tickets.csv` | 600 support tickets: `ticket_id`, `text`, `category` (delivery_delay, refund, wrong_item, payment_failure, food_quality, account) |
+| `help_center.json` | 18 policy documents (`doc_id`, `text`) |
+| `golden_set.json` | 16 questions with the `expected_doc_id` that answers each |
+| `anomaly_truth.csv` | `order_id` of the 120 orders with an injected abnormal basket (25 to 39 items, INR 14,000 to 40,000); used only to score anomaly detectors in Part C |
+| `train.csv`, `test.csv` | Part A output: cleaned orders split 80/20 (stratified on `cancelled`, seed 42), missing values kept, plus `is_value_outlier` |
+| `train_imputed.csv`, `test_imputed.csv` | Part A output: the same rows with missing values filled using training-set medians and mode |
 
 ## Free-path choices
 
 | Dependency | Choice |
 |---|---|
-| Python stack | Python 3.12 on Apple silicon (arm64), current wheels, pinned in `requirements.txt` |
+| Python stack | Python 3.12 on Apple silicon (arm64) with current wheels (not the Intel-Mac stack), exact versions pinned in `requirements.txt` |
 | Language model | to be decided in Part D |
 | Embedding model | to be decided in Part D |
 | Cross-encoder | to be decided in Part D |
