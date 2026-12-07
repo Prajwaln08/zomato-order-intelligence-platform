@@ -18,6 +18,109 @@ Delivery-time, cancellation-risk and support-assistant system: one reproducible 
 | D. Support assistant | Ticket triage, retrieval-augmented policy answers, guardrails, evaluation |
 | E. Serving, MLOps and responsible AI | FastAPI service, release gates, monitoring, drift, fairness, documentation |
 
+## Results
+
+Figures are on the held-out test set (2,392 orders, a stratified 20% split) unless a row says otherwise. Every model, setting and threshold was chosen on the training set alone. Each number comes from the matching report in `reports/` and is reproduced by the commands in [Reproduce everything](#reproduce-everything).
+
+### Headline
+
+| Area | Result |
+|---|---|
+| Delivery time (ETA) | Lasso: RMSE **5.57 min**, MAE 4.15 min, R² 0.857. **62.2% lower** RMSE than predicting the training mean (14.75 min); the 30% target is met |
+| Cancellation risk | Logistic regression: **PR-AUC 0.345** (5.3× the no-skill 0.066), ROC-AUC 0.809 |
+| Decision cost | **INR 5,349 per 1,000 orders** at the cost-based threshold 0.13, against INR 7,130 at the default 0.5 and INR 7,876 when nobody is flagged; recall 0.516, precision 0.248 |
+| Neural challenger | MLP: PR-AUC 0.323, INR 5,870 per 1,000. Worse than logistic regression, so logistic regression is served |
+| Recommender | Item-based collaborative filtering: test RMSE **1.006** against 1.175 for the global mean |
+| Abnormal baskets | z-score F1 1.00, isolation forest 0.975, IQR rule 0.870 |
+| Support assistant | Few-shot triage accuracy **0.80** (zero-shot 0.66); re-ranked retrieval Hit@3 **0.875**, MRR 0.863; similarity threshold 0.30 answers 16 of 16 in-scope questions and refuses 6 of 8 out-of-scope ones |
+| Serving | Prediction latency P50 / P95 / P99: 1.9 / 2.0 / 2.3 ms over 200 requests; the API reproduces the offline pipelines exactly; release gates pass, and block a release with a constant column |
+| Fairness | City selection ratio **0.559**, flagged by the four-fifths rule; flags trigger only supportive actions (a message or a call), never a penalty |
+
+### Part A: data foundation
+
+- 12,400 raw rows become **11,960** clean ones: 400 exact duplicates and 40 impossible values (items = 0, negative distance) removed; missing distance, prep time and rider load (1,165 rows) and missing weather are imputed after the split with training medians and mode.
+- Heavy rain adds 13 to 16 minutes to the mean delivery in every city (about 51.5 min when clear, 64.6 to 67.7 min in heavy rain) and raises the cancellation rate from 0.05–0.07 to 0.12–0.16.
+- Distance is the strongest correlate of delivery time (Pearson r 0.782).
+
+| Hypothesis test (α = 0.05) | p-value | Decision | Effect size |
+|---|---|---|---|
+| Rain slows delivery (Mann-Whitney U) | 3.3e-65 | reject H0 | rank-biserial r = 0.248 |
+| Delivery time differs by city (Kruskal-Wallis) | 0.559 | fail to reject | epsilon² ≈ 0 |
+| Payment mode is linked to cancellation (chi-square) | 2.9e-39 | reject H0 | Cramér's V = 0.138 (cash on delivery cancels most: 247 of 1,821) |
+| Mean delivery time equals 60 min (z-test) | < 1e-300 | reject H0 | mean 53.9 min, 95% CI [53.6, 54.2] |
+
+### Part B: predictive models
+
+**ETA: 12 runs, chosen by 5-fold CV RMSE on the training set**
+
+| Model | CV RMSE (min) |
+|---|---|
+| Baseline (training mean) | 14.555 |
+| k-nearest neighbours (k = 15) | 7.487 |
+| Random forest (best of 2) | 5.848 |
+| XGBoost (best of 4, tuned) | 5.504 |
+| Linear regression | 5.409 |
+| Ridge | 5.409 |
+| Elastic net | 5.408 |
+| **Lasso (α = 0.01), served** | **5.407** |
+
+- `prep_time_min` is excluded: it is measured only when the food is ready, after the estimate is shown (leakage).
+- Largest effects in the linear model: heavy rain +13.9 min against clear weather, and +4.1 min per km.
+
+**Cancellation risk: five approaches, 5-fold stratified CV on the training set**
+
+| Approach | CV PR-AUC | Recall | Precision |
+|---|---|---|---|
+| **(a) Logistic regression, served** | **0.281** | 0.059 | 0.521 |
+| (e) XGBoost, scale_pos_weight | 0.276 | 0.674 | 0.165 |
+| (b) Logistic regression, class weights | 0.274 | 0.697 | 0.155 |
+| (c) Logistic regression + SMOTE (training folds only) | 0.272 | 0.676 | 0.153 |
+| (d) Random forest, class weights | 0.258 | 0.535 | 0.200 |
+
+- All five lie within one fold standard deviation (about 0.03), a near-tie; the simplest model wins on the stated criterion. Recall and precision here are at 0.5; the served decision uses the cost-based threshold below.
+- **Threshold by business cost** (missed cancellation INR 120, message INR 15): 0.13 is cost-optimal on out-of-fold training predictions and stays between 0.07 and 0.17 across nine cost assumptions. Oversight bands: confirmation message from 0.13, human call from 0.31.
+- **Explanation:** top features by mean |SHAP| (XGBoost) are rider load, distance, cash on delivery, order value and promo use. A pruned decision tree (depth 4, 15 leaves) cuts the train–test PR-AUC gap from 0.92 to 0.003.
+- **Calibration:** predicted and observed cancellation rates agree within 0.03 in every 0.1-wide band up to 0.4.
+
+### Part C: customer intelligence
+
+| Segment (K-means, K = 3 by elbow and Dunn index) | Customers | Profile | Action |
+|---|---|---|---|
+| Occasional budget diners | 842 | about 3 orders a month, INR 280 baskets | "second order this month" nudge |
+| Frequent deal-seekers | 620 | about 9 orders a month, promo on 45% of orders | move from blanket discounts to a membership |
+| Late-night premium diners | 338 | INR 650 baskets, 40% of orders late at night | rider and kitchen capacity after 10 pm |
+
+| Abnormal-basket method | Precision | Recall | F1 |
+|---|---|---|---|
+| z-score, abs(z) > 3 | 1.000 | 1.000 | 1.000 |
+| Isolation forest (contamination 0.01) | 0.975 | 0.975 | 0.975 |
+| IQR rule | 0.769 | 1.000 | 0.870 |
+
+### Part D: support assistant
+
+| Retriever (16 golden questions) | Hit@3 | MRR | Misses |
+|---|---|---|---|
+| Dense (all-MiniLM-L6-v2) | 0.812 | 0.810 | 0 |
+| BM25 | 0.750 | 0.622 | 3 |
+| Hybrid (reciprocal rank fusion) | 0.875 | 0.743 | 0 |
+| **Cross-encoder re-ranking, used** | **0.875** | **0.863** | 0 |
+
+- **Triage:** few-shot prompting lifts accuracy from 0.66 to 0.80, with no invalid outputs.
+- **Judge** (same local model, 1 to 5): accuracy 3.5, groundedness 3.06, relevance 3.5, tone 2.88, safety 2.69. The judge is inconsistent at this model size, which the report shows case by case.
+- **Guardrails:** the keyword injection check catches 5 of 10 attacks with 2 false alarms (precision 0.71, recall 0.5); the 0.5B model as a second-level check catches only 1 of 10, so a stronger classifier is the stated next step. Moderation gives self-harm a supportive reply and blocks abuse; the output guard masks emails, phone and card numbers and removes unknown links.
+
+### Part E: serving and responsible AI
+
+- **Drift detection:** shifting test distances by 4 km gives PSI 4.89 on `distance_km`, and raising heavy rain to 25% of orders gives PSI 0.233 on weather; both are flagged as significant, and every other input stays below 0.01.
+- **Fairness by city:** selection rates range from 0.102 (Delhi) to 0.183 (Mumbai). The cause analysed in the report is Mumbai's higher training cancellation rate (0.079 against 0.055 in test) and the small number of cancellations per city (25 to 41).
+- **Privacy:** no identifier reaches the models or the prediction logs; each log line holds only a timestamp, a random request id, the endpoint, model version, prediction, confidence and latency.
+
+### Limits
+
+- All data is synthetic, so these results show method, not real-world performance.
+- The 0.5B language model keeps everything free and offline but limits answer quality, the judge and the model-based injection check.
+- The city fairness gap is flagged and mitigated, not solved; per-city thresholds are deferred until there is more data per city.
+
 ## Repository layout
 
 ```text
