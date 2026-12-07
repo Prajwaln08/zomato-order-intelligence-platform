@@ -56,8 +56,14 @@ app = FastAPI(title="Zomato Order Intelligence API", lifespan=lifespan)
 
 @app.middleware("http")
 async def count_errors(request: Request, call_next):
-    response = await call_next(request)
-    if response.status_code >= 400 and request.url.path.startswith(("/predict", "/support")):
+    counted = request.url.path.startswith(("/predict", "/support"))
+    try:
+        response = await call_next(request)
+    except Exception:                                        # an unhandled error is a failed request too
+        if counted:
+            request.app.state.monitor.record_error()
+        raise
+    if counted and response.status_code >= 400:
         request.app.state.monitor.record_error()
     return response
 
