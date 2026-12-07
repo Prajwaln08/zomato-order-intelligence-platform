@@ -28,3 +28,4 @@ showcase/
 # web demo, not part of the API image
 demo/
 .github/
+docs/screenshots/
