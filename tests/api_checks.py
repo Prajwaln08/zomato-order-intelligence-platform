@@ -2,6 +2,7 @@
 
 Run from the repository root:  PYTHONPATH=. python tests/api_checks.py
 """
+
 import joblib
 import pandas as pd
 from fastapi.testclient import TestClient
@@ -11,7 +12,7 @@ from app.main import app
 from src.features import RAW_INPUTS
 
 test = pd.read_csv("data/test.csv")
-complete = test.dropna(subset=RAW_INPUTS).head(5)                        # no missing value in any column the model uses
+complete = test.dropna(subset=RAW_INPUTS).head(5)  # no missing value in any column the model uses
 assert len(complete) == 5
 bodies = [{**r, "rider_load": int(r["rider_load"])} for r in complete[RAW_INPUTS].to_dict("records")]
 eta_offline = joblib.load("models/eta_pipeline.joblib")
@@ -19,7 +20,9 @@ cancel_offline = joblib.load("models/cancel_pipeline.joblib")
 
 for name in ("eta_pipeline", "cancel_pipeline"):
     first = joblib.load(f"models/{name}.joblib").steps[0][1]
-    assert first.func.__name__ == "build_features" and "freq_counts" in first.kw_args, f"{name} does not start with build_features"
+    assert first.func.__name__ == "build_features" and "freq_counts" in first.kw_args, (
+        f"{name} does not start with build_features"
+    )
 print("both saved pipelines start with FunctionTransformer(build_features, kw_args={'freq_counts': ...})")
 
 with TestClient(app) as client:
@@ -38,7 +41,10 @@ with TestClient(app) as client:
         e_api, e_off = r_eta.json()["eta_minutes"], float(eta_offline.predict(offline_frame)[0])
         p_api, p_off = r_cancel.json()["cancel_probability"], float(cancel_offline.predict_proba(offline_frame)[0, 1])
         assert abs(e_api - e_off) < 1e-9 and abs(p_api - p_off) < 1e-9, "API and offline predictions differ"
-        print(f"{int(row.order_id)} | {e_api:.9f} | {e_off:.9f} | {abs(e_api - e_off):.1e} | {p_api:.9f} | {p_off:.9f} | {abs(p_api - p_off):.1e}")
+        print(
+            f"{int(row.order_id)} | {e_api:.9f} | {e_off:.9f} | {abs(e_api - e_off):.1e} | {p_api:.9f} | {p_off:.9f} | "
+            f"{abs(p_api - p_off):.1e}"
+        )
     print("API == offline pipeline within 1e-9 for 5 complete test rows (asserted); cancel response:", r_cancel.json())
 
     bad = {**bodies[0], "items": 0}
