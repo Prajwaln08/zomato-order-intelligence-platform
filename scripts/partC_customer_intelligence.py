@@ -63,13 +63,14 @@ methods = {"(a) z-score, abs(z) > 3 on order_value_inr": zscore_flags(value), "(
 anom = pd.DataFrame([{"method": m} | score_against_truth(f, is_true) for m, f in methods.items()])
 cont = pd.DataFrame([{"contamination": c} | score_against_truth(iforest_flags(orders[IFOREST_FEATURES], c), is_true) for c in (0.005, 0.01, 0.02)])
 skew = stats.skew(value)
+skew_part_a = stats.skew(pd.read_csv("data/train_imputed.csv")["order_value_inr"])   # the Part A skewness-table figure
 z_in = (value - value.mean()) / value.std()
 print(f"orders {len(orders):,}; truth ids present {int(is_true.sum())} of {len(truth)} | value skew {skew:.3f}; mean {value.mean():.1f}, sd {value.std():.1f}")
 print(anom.round(4).to_string(index=False)); print(cont.round(4).to_string(index=False))
 write_section(REPORT, "anomaly", f"Cleaned orders (train + test): **{len(orders):,}**; missing numeric values imputed with the median. "
               f"Injected anomalies from `anomaly_truth.csv` still present after cleaning: **{int(is_true.sum())} of {len(truth)}** (recall uses these).\n\n"
               + md_table(anom, 4) + "\n\n**Isolation-forest sensitivity to the contamination setting**\n\n" + md_table(cont, 4)
-              + f"\n\nEvidence for the z-score discussion: skewness of `order_value_inr` (all cleaned orders) **{skew:.3f}** (Part A, training set: 10.576); "
+              + f"\n\nEvidence for the z-score discussion: skewness of `order_value_inr` (all cleaned orders) **{skew:.3f}** (Part A, training set: {skew_part_a:.3f}); "
                 f"mean **{value.mean():.1f}** INR and standard deviation **{value.std():.1f}** INR, so |z| > 3 requires a basket above "
                 f"**{value.mean() + 3 * value.std():,.0f}** INR; the smallest injected basket has z = **{z_in[is_true].min():.2f}**. "
                 f"Without the {int(is_true.sum())} injected baskets the mean would be {value[~is_true].mean():.1f} INR and the standard deviation "
