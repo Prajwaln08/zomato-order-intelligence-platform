@@ -57,6 +57,7 @@ Run from the repository root, in this order:
 | 3 | `PYTHONPATH=. python scripts/partB_eta.py` (about 20 s) | `chosen R05 lasso: test RMSE 5.570, MAE 4.153, R² 0.8574 \| 62.2% below baseline -> 30% target MET`; writes `models/eta_pipeline.joblib`, `models/model_meta.json`, `experiments/experiment_log.csv` and `reports/partB_eta_model.md` |
 | 4 | `PYTHONPATH=. python scripts/partB_cancel.py` (about 10 s) | `test: PR-AUC 0.3447, ROC-AUC 0.8086 \| cost per 1,000 at 0.13: INR 5349.1 (recall 0.516, precision 0.248) vs at 0.50: INR 7130.0`; writes `models/cancel_pipeline.joblib`, `models/cancel_threshold.json` and `reports/partB_cancel_risk.md` |
 | 5 | `PYTHONPATH=. python scripts/partB_neural.py` (about 5 s) | `test MLP challenger: threshold 0.62, PR-AUC 0.3228, recall 0.535, precision 0.193, cost INR 5869.6 per 1,000`; writes `models/cancel_mlp.pt` and `reports/partB_neural_challenger.md` |
+| 6 | `PYTHONPATH=. python scripts/partC_customer_intelligence.py` (about 2 s) | `ratings 19,694, 3000 users x 80 restaurants, sparsity 0.9179 \| test RMSE global 1.1751 vs item-based 1.0055`; writes `reports/partC_customer_intelligence.md` |
 
 More steps are added here as each Part is completed.
 
