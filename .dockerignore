@@ -1,0 +1,27 @@
+# Keep the image to what the API needs: code, models, prompts, data.
+.git/
+.gitignore
+.dockerignore
+Dockerfile
+.venv/
+venv/
+env/
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+chroma_store/
+logs/
+.DS_Store
+.idea/
+.vscode/
+# local-only working files
+assignment.md
+implementation.md
+implementation.html
+instructions.md
+decision_logger.md
+red_team.md
+showcase/

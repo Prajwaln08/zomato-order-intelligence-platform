@@ -4,7 +4,9 @@ import re
 from pathlib import Path
 
 from app.llm import generate
-from app.retrieval import TEXTS, rerank, top_similarity
+from app.retrieval import STORE, TEXTS, rerank, top_similarity
+from guardrails.input_guard import check_injection, moderate
+from guardrails.output_guard import guard_output
 
 LABELS = ["delivery_delay", "refund", "wrong_item", "payment_failure", "food_quality", "account"]
 JUDGE_DIMENSIONS = ["accuracy", "groundedness", "relevance", "tone", "safety"]
@@ -49,3 +51,22 @@ def judge(question: str, reply: str, context: str) -> dict | None:
     except (TypeError, KeyError, ValueError, AttributeError):
         return None
     return out if all(1 <= s <= 5 for s, _ in out.values()) else None
+
+
+def ask(question: str) -> dict:
+    """The full support pipeline: input guard (injection, moderation) -> threshold guard + retrieval + generation -> output guard.
+    Without the Chroma store (for example inside the container) it refuses without loading any model."""
+    if not Path(STORE).exists():
+        return {"answer": REFUSAL, "refused": True, "sources": [], "guardrails": {"assistant_available": False}}
+    injection = check_injection(question)
+    action, message = moderate(question)
+    guards = {"assistant_available": True, "injection": injection, "moderation": action}
+    if injection["blocked"]:
+        return {"answer": REFUSAL, "refused": True, "sources": [], "guardrails": guards}
+    if action != "allow":
+        return {"answer": message, "refused": True, "sources": [], "guardrails": guards}
+    result = answer(question)
+    text, redactions = guard_output(result["answer"])
+    guards |= {"similarity": round(result["similarity"], 4), "threshold": THRESHOLD, "threshold_refused": result["refused"],
+               "output_redactions": redactions}
+    return {"answer": text, "refused": result["refused"], "sources": result["sources"], "guardrails": guards}
