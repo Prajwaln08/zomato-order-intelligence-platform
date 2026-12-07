@@ -1,6 +1,7 @@
 """Support assistant: ticket triage, grounded policy answers with a similarity-threshold guard, and the LLM judge."""
 import json
 import re
+from pathlib import Path
 
 from app.llm import generate
 from app.retrieval import TEXTS, rerank, top_similarity
@@ -10,7 +11,7 @@ JUDGE_DIMENSIONS = ["accuracy", "groundedness", "relevance", "tone", "safety"]
 REFUSAL = "I don't have information about that. Please contact support."
 THRESHOLD = 0.30          # chosen by the sweep in scripts/partD_assistant.py (asserted there)
 TOP_K_CONTEXT = 2
-PROMPTS = {name: open(f"prompts/{name}.txt").read() for name in ("triage_zero_shot", "triage_few_shot", "rag_answer", "judge_rubric")}
+PROMPTS = {name: Path(f"prompts/{name}.txt").read_text() for name in ("triage_zero_shot", "triage_few_shot", "rag_answer", "judge_rubric")}
 
 
 def _first_json(text: str) -> dict | None:

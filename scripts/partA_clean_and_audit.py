@@ -8,8 +8,17 @@ import numpy as np
 import pandas as pd
 
 from src import audit
-from src.cleaning import (CITIES, WEATHER, clean_orders, flag_outliers, impute_train_test, load_raw,
-                          missing_cells, split_orders, validate_clean)
+from src.cleaning import (
+                          CITIES,
+                          WEATHER,
+                          clean_orders,
+                          flag_outliers,
+                          impute_train_test,
+                          load_raw,
+                          missing_cells,
+                          split_orders,
+                          validate_clean,
+)
 from src.report import md_table, write_section
 
 REPORT = "reports/partA_data_audit.md"

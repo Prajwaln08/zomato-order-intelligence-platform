@@ -7,6 +7,7 @@ set; the test set only reports figures for choices already made.
 import hashlib
 import json
 import os
+from pathlib import Path
 
 import joblib
 import numpy as np
@@ -18,22 +19,40 @@ from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (average_precision_score, brier_score_loss, confusion_matrix, f1_score, precision_score,
-                             recall_score, roc_auc_score)
-from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_predict, cross_validate
+from sklearn.metrics import (
+    average_precision_score,
+    brier_score_loss,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
+from sklearn.model_selection import (
+    GridSearchCV,
+    StratifiedKFold,
+    cross_val_predict,
+    cross_validate,
+)
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from sklearn.tree import DecisionTreeClassifier, export_text
 from xgboost import XGBClassifier
 
 from src.cleaning import SEED
-from src.features import FEATURES, RAW_INPUTS, build_features, make_pipeline, make_preprocessor
+from src.features import (
+    FEATURES,
+    RAW_INPUTS,
+    build_features,
+    make_pipeline,
+    make_preprocessor,
+)
 from src.metrics import CALL_COST, FN_COST, FP_COST, business_cost, threshold_sweep
 from src.report import md_table, write_section
 
 REPORT, MODEL, THRESH, META = "reports/partB_cancel_risk.md", "models/cancel_pipeline.joblib", "models/cancel_threshold.json", "models/model_meta.json"
 TARGET = "cancelled"
-sha256 = lambda path: hashlib.sha256(open(path, "rb").read()).hexdigest()
+sha256 = lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 train, test = pd.read_csv("data/train.csv"), pd.read_csv("data/test.csv")
 y, y_test = train[TARGET], test[TARGET]
@@ -224,12 +243,12 @@ joblib.dump(final, MODEL, compress=3)
 size_mb, model_hash = os.path.getsize(MODEL) / 1e6, sha256(MODEL)
 assert size_mb < 25, "model file over 25 MB"
 assert np.allclose(joblib.load(MODEL).predict_proba(test.head(5))[:, 1], p_test[:5]), "reloaded pipeline predicts differently"
-json.dump({"threshold": float(opt.threshold), "model": best.approach, "oof_cost_per_1000": round(float(opt.cost_per_1000), 4),
+Path(THRESH).write_text(json.dumps({"threshold": float(opt.threshold), "model": best.approach, "oof_cost_per_1000": round(float(opt.cost_per_1000), 4),
            "bands": {"confirm": float(opt.threshold), "call": call_t}, "costs": {"fn": FN_COST, "fp": FP_COST, "call": CALL_COST}},
-          open(THRESH, "w"), indent=1)
-meta = json.load(open(META))
+          indent=1))
+meta = json.loads(Path(META).read_text())
 meta["cancel"] = {"name": best.approach, "version": model_hash[:12], "file": MODEL, "raw_inputs": RAW_INPUTS, "features": FEATURES}
-json.dump(meta, open(META, "w"), indent=1)
+Path(META).write_text(json.dumps(meta, indent=1))
 print(f"saved {MODEL}: {size_mb * 1000:.1f} KB, SHA-256 {model_hash} | {THRESH}: threshold {opt.threshold:.2f}, call {call_t:.2f}")
 write_section(REPORT, "artefact", f"`{MODEL}`: **{size_mb * 1000:.1f} KB** (joblib, compress=3), SHA-256 `{model_hash}`, version `{model_hash[:12]}` in `{META}`; "
               f"first step `build_features` with the training restaurant counts. `{THRESH}`: threshold **{opt.threshold:.2f}**, call cut-off **{call_t:.2f}**.")

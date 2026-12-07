@@ -6,6 +6,7 @@ The owner's own accuracy grades for 8 answers are read from data/human_grades.js
 """
 import json
 import os
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -17,8 +18,8 @@ from guardrails.output_guard import ALLOWED_DOMAINS, guard_output
 from src.report import md_table, write_section
 
 REPORT, GRADES = "reports/partD_support_assistant.md", "data/human_grades.json"
-golden = json.load(open("data/golden_set.json"))
-oos = json.load(open("data/oos_questions.json"))
+golden = json.loads(Path("data/golden_set.json").read_text())
+oos = json.loads(Path("data/oos_questions.json").read_text())
 assert sum(q["type"] == "near-domain" for q in oos) >= 3 and sum(q["type"] == "far-domain" for q in oos) >= 3
 
 # ---- task 4.2: similarity-threshold sweep ---------------------------------------------------------
@@ -124,7 +125,7 @@ write_section(REPORT, "judge", f"Judge: the same local model with `prompts/judge
               + md_table(means.rename("mean_score").rename_axis("dimension").reset_index(), 2))
 write_section(REPORT, "components", md_table(comp, 3))
 if os.path.exists(GRADES):
-    human = pd.DataFrame(json.load(open(GRADES)))
+    human = pd.DataFrame(json.loads(Path(GRADES).read_text()))
     cmp = human.merge(comp[["#", "judge_accuracy"]], left_on="question_number", right_on="#")
     diff = (cmp.human_accuracy - cmp.judge_accuracy).abs()
     print(f"owner vs judge on {len(cmp)} answers: MAD {diff.mean():.3f}, within one point {(diff <= 1).mean():.3f}")

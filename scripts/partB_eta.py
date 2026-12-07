@@ -7,6 +7,7 @@ once for the chosen model (the FINAL row) plus the baseline as a reporting figur
 import hashlib
 import json
 import os
+from pathlib import Path
 
 import joblib
 import numpy as np
@@ -18,16 +19,31 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import ElasticNet, Lasso, LinearRegression, Ridge
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
-from sklearn.model_selection import GridSearchCV, KFold, RandomizedSearchCV, cross_validate
+from sklearn.model_selection import (
+    GridSearchCV,
+    KFold,
+    RandomizedSearchCV,
+    cross_validate,
+)
 from sklearn.neighbors import KNeighborsRegressor
 from xgboost import XGBRegressor
 
 from src.cleaning import SEED
-from src.features import BAND_CUTS, CATEGORICAL, FEATURES, RAW_INPUTS, TARGET, build_features, distance_band, eta_validation_split, make_pipeline
+from src.features import (
+    BAND_CUTS,
+    CATEGORICAL,
+    FEATURES,
+    RAW_INPUTS,
+    TARGET,
+    build_features,
+    distance_band,
+    eta_validation_split,
+    make_pipeline,
+)
 from src.report import md_table, write_section
 
 REPORT, LOG, MODEL, META = "reports/partB_eta_model.md", "experiments/experiment_log.csv", "models/eta_pipeline.joblib", "models/model_meta.json"
-sha256 = lambda path: hashlib.sha256(open(path, "rb").read()).hexdigest()
+sha256 = lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 train, test = pd.read_csv("data/train.csv"), pd.read_csv("data/test.csv")
 y, y_test = train[TARGET], test[TARGET]
@@ -229,10 +245,10 @@ reloaded = joblib.load(MODEL)
 five = reloaded.predict(test.head(5))
 assert np.allclose(five, pred[:5]), "reloaded pipeline predicts differently"
 val_band = pd.DataFrame({"band": distance_band(val_part["distance_km"]), "sq": (val_part[TARGET] - val_preds[chosen.run_id]) ** 2})
-meta = json.load(open(META)) if os.path.exists(META) else {}
+meta = json.loads(Path(META).read_text()) if os.path.exists(META) else {}
 meta["eta"] = {"name": f"{chosen.model} ({chosen.run_id})", "version": model_hash[:12], "file": MODEL, "raw_inputs": RAW_INPUTS,
                "features": FEATURES, "val_rmse_by_band": val_band.groupby("band")["sq"].mean().pow(0.5).round(4).to_dict()}
-json.dump(meta, open(META, "w"), indent=1)
+Path(META).write_text(json.dumps(meta, indent=1))
 print(f"saved {MODEL}: {size_mb * 1000:.1f} KB, SHA-256 {model_hash} | reload predicts 5 test rows: {np.round(five, 2).tolist()}")
 write_section(REPORT, "artefact", f"`{MODEL}`: **{size_mb * 1000:.1f} KB** (joblib, compress=3), SHA-256 `{model_hash}`; model version "
               f"`{model_hash[:12]}` recorded in `{META}`. Reloaded and used to predict the first five rows of `data/test.csv`: "

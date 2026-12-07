@@ -1,7 +1,7 @@
 """Customer segmentation: K-Means sweep with WCSS and the Dunn index."""
 import numpy as np
 import pandas as pd
-from scipy.spatial.distance import squareform, pdist
+from scipy.spatial.distance import pdist, squareform
 from sklearn.cluster import KMeans
 
 from src.cleaning import SEED
