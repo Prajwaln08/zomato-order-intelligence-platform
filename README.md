@@ -55,6 +55,7 @@ Run from the repository root, in this order:
 | 1 | `python data/generate_data.py` | `orders.csv rows: 12400 \| unique order_id: 12000 \| duplicates: 400` (+ cancel rate 0.0653, 19,694 interactions) |
 | 2 | `PYTHONPATH=. python scripts/partA_clean_and_audit.py` | `cleaned rows: 11,960 (all task-3 assertions passed)`; writes the four split files and `reports/partA_data_audit.md` |
 | 3 | `PYTHONPATH=. python scripts/partB_eta.py` (about 20 s) | `chosen R05 lasso: test RMSE 5.570, MAE 4.153, R² 0.8574 \| 62.2% below baseline -> 30% target MET`; writes `models/eta_pipeline.joblib`, `models/model_meta.json`, `experiments/experiment_log.csv` and `reports/partB_eta_model.md` |
+| 4 | `PYTHONPATH=. python scripts/partB_cancel.py` (about 10 s) | `test: PR-AUC 0.3447, ROC-AUC 0.8086 \| cost per 1,000 at 0.13: INR 5349.1 (recall 0.516, precision 0.248) vs at 0.50: INR 7130.0`; writes `models/cancel_pipeline.joblib`, `models/cancel_threshold.json` and `reports/partB_cancel_risk.md` |
 
 More steps are added here as each Part is completed.
 

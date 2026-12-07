@@ -1,0 +1,14 @@
+{
+ "threshold": 0.13,
+ "model": "(a) logistic regression",
+ "oof_cost_per_1000": 5494.8788,
+ "bands": {
+  "confirm": 0.13,
+  "call": 0.31
+ },
+ "costs": {
+  "fn": 120,
+  "fp": 15,
+  "call": 40
+ }
+}
