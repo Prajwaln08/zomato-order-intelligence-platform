@@ -106,8 +106,10 @@ The run below sent 200 prediction requests (alternating ETA and cancel risk on 1
 
 | requests | p50 | p95 | p99 |
 |---|---|---|---|
-| 200 prediction requests (100 ETA + 100 cancel-risk) | 1.935 | 2.267 | 3.105 |
-| 5 support questions (local LLM) | 1,266.264 | 2,419.943 | 2,633.987 |
+| 200 prediction requests (100 ETA + 100 cancel-risk) | 1.905 | 1.997 | 2.28 |
+| 5 support questions (local LLM) | 1,244.474 | 2,413.771 | 2,621.526 |
+
+Why P99 rather than the mean: the slowest 1% of requests are the ones customers notice and every frequent user meets several times a day, so a healthy-looking average can hide a tail that times out the checkout.
 
 **Metrics after the run**
 
@@ -115,8 +117,6 @@ The run below sent 200 prediction requests (alternating ETA and cancel risk on 1
 |---|---|---|
 | 205 | 1 | 0.18 |
 <!-- /AUTO:monitoring -->
-
-**Why P99 matters more than the mean.** The P99 matters more than the mean because the slowest 1% of requests are the ones customers actually notice, and they hit every heavy user several times a day. An average can look healthy while those tail requests time out the checkout.
 
 ## 5. Drift detection
 
@@ -198,7 +198,7 @@ Cancel-risk model on `data/test.csv` (2,392 orders) at the served threshold **0.
 
 - **The measures.** The selection ratio is below 0.80, so the four-fifths rule flags the model: Mumbai's orders are flagged far more often than Delhi's. Recall also differs widely between cities.
 - **Read with caution.** Each city has only 25 to 41 test cancellations, so each city's TPR has a standard error of about 0.08 to 0.10. The largest TPR gap is about 2.4 standard errors of the difference, but it is the most extreme of 10 city pairs, so it is weak evidence of a real difference. Every other pair is closer.
-- **Why Mumbai is flagged most.** The model has a city term, and Mumbai had the highest cancellation rate in the training data. Its test orders kept that higher probability even though Mumbai's test cancellation rate came out below the overall rate, so Mumbai has the most flags and the lowest precision. This is a base-rate difference learned from a few hundred training orders per city, not evidence of a structural bias.
+- **Why Mumbai is flagged most.** The model has a city term, and Mumbai had the highest cancellation rate in the training data. Its test orders kept that higher probability even though Mumbai's test cancellation rate came out below the overall rate, so Mumbai has the most flags (96) and the second-lowest precision, after Bengaluru. This is a base-rate difference learned from a few hundred training orders per city, not evidence of a structural bias.
 - **Payment mode as a proxy.** The proxy table shows a much larger gap than city: cash-on-delivery orders are flagged at several times the rate of UPI or wallet orders. That gap tracks a real difference in cancellation rates, but it is the dimension most likely to stand in for income.
 
 **Mitigation and its trade-off.**

@@ -20,7 +20,7 @@ ENV = os.environ | {"PYTHONPATH": ".", "HF_HUB_OFFLINE": "1"}
 def run(cmd: list, shown: str, expect: int, tail: int = 0) -> str:
     """Run a command, check its exit status and return it as a pasted block: command, output (last `tail` lines if set), status."""
     p = subprocess.run(cmd, capture_output=True, text=True, env=ENV)
-    out = (p.stdout + (p.stderr if tail else "")).strip().splitlines()
+    out = [l for l in (p.stdout + (p.stderr if tail else "")).strip().splitlines() if not l.startswith("View build details")]   # a dashboard link
     if p.returncode != expect:
         sys.exit(f"{shown} exited {p.returncode}, expected {expect}\n{p.stdout}\n{p.stderr}")
     print(f"{shown} -> exit {p.returncode}")
