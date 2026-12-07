@@ -190,7 +190,7 @@ brier = brier_score_loss(y, oof)
 final = clone(chosen).fit(train, y)
 p_test = final.predict_proba(test)[:, 1]
 at = []
-for label, t in ((f"cost-chosen {opt.threshold:.2f}", opt.threshold), ("default 0.50", 0.5)):
+for label, t in ((f"cost-chosen {opt.threshold:.2f}", opt.threshold), ("default 0.50", 0.5), ("flag nobody (reference)", np.inf)):
     flag = (p_test >= t).astype(int)
     tn, fp, fn, tp = confusion_matrix(y_test, flag).ravel()
     at.append({"threshold": label, "TN": tn, "FP": fp, "FN": fn, "TP": tp, "flagged_per_1000": 1000 * flag.mean()}

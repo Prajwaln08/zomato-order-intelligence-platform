@@ -242,7 +242,7 @@ Experiment log: `experiments/experiment_log.csv` (12 runs + FINAL); `data_versio
 <!-- AUTO:final -->
 | chosen_run | model | params | test_rmse | test_mae | test_r2 | baseline_rmse | reduction_vs_baseline | target_met |
 |---|---|---|---|---|---|---|---|---|
-| R05 | lasso | {"alpha": 0.01} | 5.57 | 4.153 | 0.857 | 14.75 | 62.2% | 1 |
+| R05 | lasso | {"alpha": 0.01} | 5.57 | 4.153 | 0.857 | 14.75 | 62.2% | yes |
 <!-- /AUTO:final -->
 
 Lasso wins by a narrow margin over Ridge, ElasticNet and ordinary least squares. The four linear models are within one cross-validation standard deviation of each other. Lasso is the preferred tie-break anyway: it is the simplest model, with 9 of its 30 coefficients removed. The test RMSE of 5.57 min is about 62% below the 14.75 min baseline, so the 30% target is met. The validation RMSE (5.41) and the test RMSE (5.57) are close, which confirms that the selection did not overfit.

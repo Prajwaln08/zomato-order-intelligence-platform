@@ -26,9 +26,7 @@ Produced by `PYTHONPATH=. python scripts/partB_cancel.py`. Sections between `AUT
 "Never cancelled" dummy classifier on the test set: accuracy **0.9344**, recall 0. No-skill precision-recall AUC = test positive rate = **0.0656** (training: 0.0654).
 <!-- /AUTO:framing -->
 
-**Why not accuracy or ROC-AUC.** A model that never predicts a cancellation is already 93% accurate while catching none of them, so accuracy rewards ignoring the class we care about. ROC-AUC is inflated by the thousands of easy completed orders, because its false-positive rate divides by that large negative count.
-
-**Why PR-AUC.** The precision-recall AUC looks only at how well the rare cancellations are found (recall) and how clean the flags are (precision). Its no-skill level is the positive rate (0.066), so any gain above that is real skill on the rare class.
+**Why PR-AUC.** Accuracy is misleading because a model that never predicts a cancellation is already 93% accurate while catching none, and ROC-AUC is flattering because its false-positive rate is divided by thousands of easy completed orders. The precision-recall AUC is preferred because it measures only how well the rare cancellations are found and how clean the flags are, against a no-skill level equal to the positive rate (0.066).
 
 ## 10. Leakage audit with evidence
 
@@ -53,7 +51,7 @@ Produced by `PYTHONPATH=. python scripts/partB_cancel.py`. Sections between `AUT
 | 100,307 | 0 | 1 | 0.5975 |
 <!-- /AUTO:logreg -->
 
-**Why the leaky model scores so high.** With `refund_issued` and `delivery_time_min` added, the logistic regression reaches a near-perfect test ROC-AUC, far above the 0.79–0.81 of the honest models below.
+**Why the leaky model scores so high.** With `refund_issued` and `delivery_time_min` added, the logistic regression reaches a near-perfect test ROC-AUC, far above the 0.78–0.81 of the honest models below.
 
 - **`refund_issued`** is recorded after the outcome, and every cancelled order receives a refund, so it almost restates the label.
 - **`delivery_time_min`** is only known once the order has been delivered, which never happens for an order that is cancelled.
@@ -215,6 +213,7 @@ Lowest OOF cost: threshold **0.13**, **INR 5494.9** per 1,000 orders (recall 0.4
 |---|---|---|---|---|---|---|---|---|---|
 | cost-chosen 0.13 | 1,990 | 245 | 76 | 81 | 136.288 | 0.248 | 0.516 | 0.335 | 5,349.08 |
 | default 0.50 | 2,226 | 9 | 141 | 16 | 10.452 | 0.64 | 0.102 | 0.176 | 7,130.017 |
+| flag nobody (reference) | 2,235 | 0 | 157 | 0 | 0 | 0 | 0 | 0 | 7,876.254 |
 
 **Human-oversight cut-off:** the same OOF sweep with the false-positive cost set to an assumed INR 40 for a human call gives **0.31**. Bands: p < 0.13 no action; 0.13 ≤ p < 0.31 automated confirmation; p ≥ 0.31 human call.
 
@@ -249,7 +248,7 @@ Lowest OOF cost: threshold **0.13**, **INR 5494.9** per 1,000 orders (recall 0.4
 
 **Chosen threshold: 0.13.** Selecting the minimum-cost threshold on the training out-of-fold predictions gives 0.13, well below 0.5. This is expected: a missed cancellation costs 8 times as much as an unnecessary confirmation. For a calibrated model, flagging pays off as soon as p × 120 > (1 − p) × 15, which is p > 0.11.
 
-**Test-set result.** On the test set, the fixed 0.13 threshold flags about 14% of orders and catches about half of the cancellations. It costs about **INR 5,350 per 1,000 orders**, against **INR 7,130** at the default 0.5 threshold, a saving of roughly INR 1,800 per 1,000 orders. Flagging nobody would cost about INR 7,850.
+**Test-set result.** On the test set, the fixed 0.13 threshold flags about 14% of orders and catches about half of the cancellations. It costs about **INR 5,350 per 1,000 orders**, against **INR 7,130** at the default 0.5 threshold, a saving of roughly INR 1,800 per 1,000 orders. Flagging nobody would cost about INR 7,876 on the same test orders (reference row).
 
 **Sensitivity to the cost assumptions.** If the INR 120 / 15 assumptions are wrong, the best threshold moves only between 0.07 and 0.17. The cost-based threshold stays far below 0.5 in every scenario, so the decision is robust.
 
