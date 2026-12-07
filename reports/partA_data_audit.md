@@ -128,7 +128,7 @@ Distance is by far the strongest linear driver of delivery time (r = 0.78). Kitc
 |---|---|---|---|
 | accuracy | items = 0 | 25 | step 4 |
 | accuracy | negative distance_km (-1.0) | 15 | step 4 |
-| completeness | empty distance_km / prep_time_min / rider_load cells | 1,200 | kept; imputed after the split (task 4) |
+| completeness | rows with an empty distance_km, prep_time_min or rider_load | 1,165 | kept; imputed after the split (task 4) |
 | completeness | weather stored as the text NA | 240 | step 2 (text NA to missing) |
 | consistency | order_ts in DD/MM/YYYY HH:MM | 2,400 | step 3 |
 | consistency | city with wrong case, stray spaces or 'Bangalore' | 1,438 | step 2 |
@@ -201,4 +201,4 @@ Decision: the average order arrives about 6 minutes before the 60-minute mark, s
 Interpretation: if we repeated the sampling many times, about 95% of intervals built this way would contain the true mean delivery time; it does **not** mean that 95% of individual orders arrive within this range (individual orders vary far more).
 
 **Type I and Type II errors for test 1.**
-A Type I error would be concluding that rain slows deliveries when in reality it does not, which would lead the business to inflate ETAs in rain for no reason. A Type II error would be missing a real slowdown in rain, which would lead to ETAs that are too optimistic on rainy days and to more late deliveries.
+A Type I error would be concluding that rain slows deliveries when it does not, so ETAs in rain are inflated for no reason; a Type II error would be missing a real slowdown in rain, so rainy-day ETAs are too optimistic and more deliveries arrive late.

@@ -88,7 +88,7 @@ The table above shows the logistic regression at the 0.5 threshold.
 ## 12. Resampling inside the validation loop: five approaches
 
 <!-- AUTO:compare -->
-Stratified 5-fold CV on the training set (shuffle, seed 42; the same folds for every approach). Precision, recall and F1 at threshold 0.5; PR-AUC is average precision. `scale_pos_weight` = 14.2843 (negatives / positives in the training labels). XGBoost uses {"max_depth": 2, "learning_rate": 0.05, "n_estimators": 300, "subsample": 0.8, "colsample_bytree": 0.8}; with the library defaults (depth 6, learning rate 0.3) its CV PR-AUC is only 0.1830 ± 0.0162 (overfitting the 626 positives). Sorted by mean PR-AUC.
+Stratified 5-fold CV on the training set (shuffle, seed 42; the same folds for every approach). Precision, recall and F1 at threshold 0.5; PR-AUC is average precision. `scale_pos_weight` = 14.2843 (negatives / positives in the training labels). XGBoost uses {"max_depth": 2, "learning_rate": 0.05, "n_estimators": 300, "subsample": 0.8, "colsample_bytree": 0.8}, shallow settings fixed by hand to limit overfitting and checked only with this training-set CV (the test set played no part); with the library defaults (depth 6, learning rate 0.3) its CV PR-AUC is only 0.1830 ± 0.0162 (overfitting the 626 positives). Sorted by mean PR-AUC.
 
 | approach | precision | recall | f1 | pr_auc | roc_auc | pr_auc_fold_sd |
 |---|---|---|---|---|---|---|
@@ -174,7 +174,7 @@ Root-node Gini impurity: 1 − (p₁² + p₀²) with p₁ = 626/9568 = 0.065426
 
 **Pruned tree.** Limiting the depth and requiring a minimum number of orders per leaf closes the train-test gap almost completely, and the test PR-AUC rises.
 
-**Reading the rules.** The rules read like an operations checklist: long distance, a busy rider, cash on delivery and a larger basket together mark the riskiest leaves. Leaves with roughly as many cancellations as completions appear only where several of these combine. Even pruned, the tree is clearly weaker than the logistic regression. It is useful as an explanation aid, not as the production model.
+**Reading the rules.** The rules read like an operations checklist. The only leaf where cancellations outnumber completions is a shorter cash-on-delivery order with a very busy rider and a larger basket. On the long-distance side of the first split, the riskiest leaves add either a busy rider or cash on delivery with a larger basket. Leaves with roughly as many cancellations as completions appear only where several of these combine. Even pruned, the tree is clearly weaker than the logistic regression. It is useful as an explanation aid, not as the production model.
 
 ## 14. Threshold tuning by business cost
 
@@ -275,20 +275,33 @@ The chosen model is the logistic regression. For this task the XGBoost candidate
 
 | order | order_id | raw order | P(cancel) | base_value (log-odds) | sum_shap | margin | additivity_error | top1 | top2 | top3 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| highest risk | 107,570 | 10.66 km, load 3.0, cod, heavy_rain, INR 1353, promo 0 | 0.9657 | 0.0676 | 3.2708 | 3.3384 | 0 | distance_km = 2.4 → +0.948 | weather_heavy_rain = 1 → +0.816 | payment_mode_cod = 1 → +0.614 |
-| near median | 104,375 | 4.71 km, load nan, card, rain, INR 323, promo 0 | 0.3054 | 0.0676 | -0.8891 | -0.8215 | 0 | log_order_value = -0.921 → -0.510 | payment_mode_cod = 0 → -0.335 | promo_used = -0.65 → +0.129 |
-| lowest risk | 100,533 | 1.93 km, load 0.0, card, clear, INR 124, promo 0 | 0.0183 | 0.0676 | -4.0525 | -3.9849 | 0 | log_order_value = -2.18 → -1.422 | rider_load = -1.42 → -0.995 | rating = 2.13 → -0.632 |
+| highest risk | 107,570 | 10.66 km, load 3, cod, heavy_rain, INR 1353, promo 0 | 0.9657 | 0.0676 | 3.2708 | 3.3384 | 0 | distance_km = 2.4 → +0.948 | weather_heavy_rain = 1 → +0.816 | payment_mode_cod = 1 → +0.614 |
+| near median | 104,375 | 4.71 km, load missing (imputed), card, rain, INR 323, promo 0 | 0.3054 | 0.0676 | -0.8891 | -0.8215 | 0 | log_order_value = -0.921 → -0.510 | payment_mode_cod = 0 → -0.335 | promo_used = -0.65 → +0.129 |
+| lowest risk | 100,533 | 1.93 km, load 0, card, clear, INR 124, promo 0 | 0.0183 | 0.0676 | -4.0525 | -3.9849 | 0 | log_order_value = -2.18 → -1.422 | rider_load = -1.42 → -0.995 | rating = 2.13 → -0.632 |
+
+**For comparison: the eight largest coefficients of the served logistic regression** (log-odds per standard deviation for a numeric feature, versus the baseline category for a dummy)
+
+| feature | coefficient |
+|---|---|
+| payment_mode_cod | 1.254 |
+| weather_heavy_rain | 1.153 |
+| log_order_value | 0.873 |
+| rider_load | 0.583 |
+| distance_band_unknown | -0.496 |
+| items | -0.481 |
+| distance_km | 0.419 |
+| distance_band_short | -0.399 |
 <!-- /AUTO:shap -->
 
-**Global importance.** The global ranking names the same drivers that appear in the logistic regression and the pruned tree: rider load, distance, cash on delivery, basket value and promo use.
+**Global importance.** The global ranking largely agrees with the pruned tree and with the logistic regression's largest coefficients (table above): rider load, distance, cash on delivery and basket value appear in all three. The logistic regression also weights heavy rain strongly and gives promo use less weight.
 
 **Base value.** XGBoost was trained with `scale_pos_weight`, so its base value sits near log-odds 0, or probability 0.5. Its probabilities are inflated and are not calibrated cancellation rates. They are used here to rank and explain orders, not as risk figures.
 
 **The three orders, as an operations manager would read them**
 
-- **Highest risk (order 107570):** a long trip of over 10 km in heavy rain, paid by cash on delivery with a busy rider. Each of these adds to the risk, and together they make this order very likely to fall through, so call the customer before dispatching.
-- **Near the median (order 104375):** a medium-distance order in rain. The small basket and card payment lower the risk, so it sits in the middle of the pack and needs no special action.
-- **Lowest risk (order 100533):** a short trip with a very small basket, paid by card, with a free rider in clear weather. Nothing about it suggests a cancellation.
+- **Highest risk (order 107570):** a trip of over 10 km in heavy rain, paid by cash on delivery with a busy rider, stacks every risk factor at once, so call the customer before dispatching.
+- **Near the median (order 104375):** a medium-distance order in rain whose small basket and card payment pull the risk back down, so it sits in the middle of the pack and needs no special action.
+- **Lowest risk (order 100533):** a short, very small card-paid order with a free rider in clear weather has nothing that suggests a cancellation.
 
 ## 16. Artefacts
 

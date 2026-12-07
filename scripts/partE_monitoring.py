@@ -13,6 +13,8 @@ from mlops.monitoring import LOG_PATH
 from src.features import RAW_INPUTS
 from src.report import md_table, write_section
 
+P99 = ("Why P99 rather than the mean: the slowest 1% of requests are the ones customers notice and every frequent "
+       "user meets several times a day, so a healthy-looking average can hide a tail that times out the checkout.")
 REPORT, VLOG = "reports/partE_serving_and_responsible_ai.md", "docs/verification_log.md"
 LOG_PATH.unlink(missing_ok=True)                           # start from an empty log for this run
 
@@ -40,7 +42,7 @@ latency = pd.DataFrame([{"requests": "200 prediction requests (100 ETA + 100 can
 print(latency.round(3).to_string(index=False)); print(summary); print(f"log lines written: {len(lines)}")
 assert all("order_id" not in l and "customer_id" not in l and "question" not in l for l in lines), "log contains a request field"
 text = ("**Latency in milliseconds, measured inside the service** (from the request reaching the endpoint to the response)\n\n"
-        + md_table(latency, 3) + "\n\n**Metrics after the run**\n\n" + md_table(pd.DataFrame([summary]), 4))
+        + md_table(latency, 3) + f"\n\n{P99}\n\n**Metrics after the run**\n\n" + md_table(pd.DataFrame([summary]), 4))
 write_section(REPORT, "monitoring", text)
 write_section(VLOG, "monitoring", "Command: `PYTHONPATH=. python scripts/partE_monitoring.py`\n\n" + text
               + f"\n\n**20 sample lines of `logs/predictions.jsonl`** ({len(lines)} lines written; no request body, identifier or personal data)\n\n```json\n"

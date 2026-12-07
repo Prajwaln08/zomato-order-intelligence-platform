@@ -29,8 +29,8 @@ def data_gate(train: pd.DataFrame, cancel_pipe, min_minority: float) -> list:
     _check(r, "no missing values after the pipeline's imputation", not np.isnan(X).any(), f"{int(np.isnan(X).sum())} missing cells")
     _check(r, "expected feature count", feats.shape[1] == len(FEATURES) and X.shape[1] == expected,
            f"{feats.shape[1]} engineered (expected {len(FEATURES)}), {X.shape[1]} encoded (expected {expected})")
-    labels = {int(v) for v in train["cancelled"].unique()}
-    _check(r, "binary cancelled target", labels == {0, 1}, f"values {sorted(labels)}")
+    values, missing = sorted(train["cancelled"].dropna().unique().tolist()), int(train["cancelled"].isna().sum())
+    _check(r, "binary cancelled target", values == [0, 1] and missing == 0, f"values {values}, {missing} missing")
     constant = [c for c in FEATURES if feats[c].nunique(dropna=True) <= 1]
     _check(r, "no constant feature", not constant, f"constant: {constant or 'none'}")
     share = float(train["cancelled"].value_counts(normalize=True).min())

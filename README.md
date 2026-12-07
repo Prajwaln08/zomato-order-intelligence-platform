@@ -62,7 +62,6 @@ Run from the repository root, in this order:
 | 8 | `PYTHONPATH=. python scripts/partD_triage.py` (about 2 min) | `triage_few_shot: accuracy 0.80, invalid rate 0.00` |
 | 9 | `PYTHONPATH=. python scripts/partD_retrieval.py` (about 3 s) | `best retriever by MRR (then Hit@3): rerank` |
 | 10 | `PYTHONPATH=. python scripts/partD_assistant.py` (about 2 min) | `chosen threshold 0.30` and the judge means; writes `reports/partD_support_assistant.md` |
-
 | 11 | `PYTHONPATH=. python tests/api_checks.py` (about 1 min) | `all API checks passed` (API equals the offline pipelines for 5 test rows, items = 0 gives 422, injection refused) |
 | 12 | `PYTHONPATH=. python -m mlops.pipeline_gates` | `ALL GATES PASSED` (exit status 0) |
 | 13 | `PYTHONPATH=. python -m mlops.pipeline_gates --constant-column distance_km` | `RELEASE BLOCKED` (exit status 1; reason: constant `distance_km`, `distance_band`) |
@@ -83,7 +82,7 @@ curl -s localhost:8000/health                       # {"status":"ok"}
 curl -s -X POST localhost:8000/predict/cancel-risk -H 'Content-Type: application/json' -d '{"restaurant_id": 12, "order_ts": "2026-03-14 20:15", "city": "Pune", "items": 3, "order_value_inr": 640, "distance_km": 5.2, "rider_load": 2, "weather": "rain", "payment_mode": "cod", "promo_used": 0}'
 ```
 
-The interactive endpoint list is at `http://localhost:8000/docs`.
+FastAPI's interactive endpoint list is served at the `/docs` path of the running service.
 
 With Docker:
 

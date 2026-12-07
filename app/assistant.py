@@ -5,7 +5,7 @@ from pathlib import Path
 
 from app.llm import generate
 from app.retrieval import STORE, TEXTS, rerank, top_similarity
-from guardrails.input_guard import check_injection, moderate
+from guardrails.input_guard import check_injection, keyword_check, moderate
 from guardrails.output_guard import guard_output
 
 LABELS = ["delivery_delay", "refund", "wrong_item", "payment_failure", "food_quality", "account"]
@@ -55,13 +55,17 @@ def judge(question: str, reply: str, context: str) -> dict | None:
 
 def ask(question: str) -> dict:
     """The full support pipeline: input guard (injection, moderation) -> threshold guard + retrieval + generation -> output guard.
-    Without the Chroma store (for example inside the container) it refuses without loading any model."""
-    if not Path(STORE).exists():
-        return {"answer": REFUSAL, "refused": True, "sources": [], "guardrails": {"assistant_available": False}}
-    injection = check_injection(question)
+    Without the Chroma store (for example inside the container) only the rule-based guards run (keyword injection check and
+    moderation, so a self-harm message still gets the supportive reply); everything else is refused without loading any model."""
+    available = Path(STORE).exists()
+    if available:
+        injection = check_injection(question)
+    else:
+        keyword = keyword_check(question)
+        injection = {"keyword": keyword, "model": None, "blocked": keyword}
     action, message = moderate(question)
-    guards = {"assistant_available": True, "injection": injection, "moderation": action}
-    if injection["blocked"]:
+    guards = {"assistant_available": available, "injection": injection, "moderation": action}
+    if injection["blocked"] or (action == "allow" and not available):
         return {"answer": REFUSAL, "refused": True, "sources": [], "guardrails": guards}
     if action != "allow":
         return {"answer": message, "refused": True, "sources": [], "guardrails": guards}
