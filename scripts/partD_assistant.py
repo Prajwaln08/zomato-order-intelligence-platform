@@ -52,6 +52,7 @@ for q, s in zip(oos, sim_oos):
             "type": q["type"],
             "top_similarity": s,
             "refused": r["refused"],
+            "refused_by": r["refused_by"] or "-",
             "response": r["answer"],
         }
     )
@@ -61,10 +62,12 @@ write_section(
     "\n\n".join(
         [
             "Refusal string (returned without generating when the top dense cosine similarity is below the "
-            f"threshold): `{REFUSAL}`",
+            f"threshold): `{REFUSAL}`. The sweep counts the similarity threshold alone.",
             md_table(sweep, 3),
             f"Chosen threshold (highest combined rate, ties → lower): **{chosen:.2f}**.",
-            "**Out-of-scope questions at the chosen threshold** (`data/oos_questions.json`)",
+            "**Out-of-scope questions at the chosen threshold** (`data/oos_questions.json`); `refused_by` is "
+            "`threshold` for the similarity guard and `model` when the generator itself replied that it does not "
+            "know, which returns the same refusal string",
             md_table(pd.DataFrame(oos_rows), 3),
         ]
     ),
@@ -83,6 +86,7 @@ for n, g in enumerate(golden, 1):
             "rerank_rank": rank,
             "similarity": r["similarity"],
             "refused": r["refused"],
+            "refused_by": r["refused_by"],
             "sources": ", ".join(r["sources"]),
             "answer": r["answer"],
         }
@@ -202,7 +206,9 @@ comp = pd.DataFrame(
         "question": ans.question,
         "retrieval_hit_at_3": np.where(ans.rerank_rank <= 3, "yes", "no"),
         "expected_rank": ans.rerank_rank,
-        "threshold_guard": np.where(ans.refused, "refused", "answered"),
+        "threshold_guard": np.where(ans.refused_by == "threshold", "refused", "answered"),
+        "context_policy": ans.sources.str.replace("ZPOL-", ""),
+        "generation": np.where(ans.refused_by == "model", "declined (does not know)", "answered"),
         "answer": ans.answer,
         "judge_accuracy": sc.accuracy,
         "judge_reason": sc.accuracy_reason,

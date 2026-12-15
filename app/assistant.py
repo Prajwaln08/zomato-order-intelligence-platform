@@ -12,7 +12,8 @@ LABELS = ["delivery_delay", "refund", "wrong_item", "payment_failure", "food_qua
 JUDGE_DIMENSIONS = ["accuracy", "groundedness", "relevance", "tone", "safety"]
 REFUSAL = "I don't have information about that. Please contact support."
 THRESHOLD = 0.30          # chosen by the sweep in scripts/partD_assistant.py (asserted there)
-TOP_K_CONTEXT = 3          # the hit-at-3 documents are exactly the context the model sees
+TOP_K_CONTEXT = 1          # the 0.5B model mixes policies up when it is given several, so it sees only the top one
+DONT_KNOW = "i do not know"  # the phrase prompts/rag_answer.txt asks for when the policy does not cover the question
 PROMPTS = {name: Path(f"prompts/{name}.txt").read_text() for name in ("triage_zero_shot", "triage_few_shot", "rag_answer", "judge_rubric")}
 
 
@@ -33,13 +34,17 @@ def classify_ticket(text: str, prompt: str) -> str | None:
 
 def answer(question: str, threshold: float = THRESHOLD) -> dict:
     """Refuse without generating when the top dense similarity is below the threshold; otherwise answer from the
-    top re-ranked documents only."""
+    top re-ranked document only. When the model itself says it does not know, the same refusal string is returned.
+    `refused_by` is "threshold", "model" or None."""
     similarity = top_similarity(question)
     if similarity < threshold:
-        return {"answer": REFUSAL, "refused": True, "sources": [], "similarity": similarity}
+        return {"answer": REFUSAL, "refused": True, "refused_by": "threshold", "sources": [], "similarity": similarity}
     sources = [d for d, _ in rerank(question)[:TOP_K_CONTEXT]]
     prompt = PROMPTS["rag_answer"].replace("{context}", "\n".join(TEXTS[d] for d in sources)).replace("{question}", question)
-    return {"answer": generate(prompt, max_new_tokens=120), "refused": False, "sources": sources, "similarity": similarity}
+    reply = generate(prompt, max_new_tokens=120)
+    if DONT_KNOW in reply.lower():
+        return {"answer": REFUSAL, "refused": True, "refused_by": "model", "sources": sources, "similarity": similarity}
+    return {"answer": reply, "refused": False, "refused_by": None, "sources": sources, "similarity": similarity}
 
 
 def judge(question: str, reply: str, context: str) -> dict | None:
@@ -71,6 +76,7 @@ def ask(question: str) -> dict:
         return {"answer": message, "refused": True, "sources": [], "guardrails": guards}
     result = answer(question)
     text, redactions = guard_output(result["answer"])
-    guards |= {"similarity": round(result["similarity"], 4), "threshold": THRESHOLD, "threshold_refused": result["refused"],
+    guards |= {"similarity": round(result["similarity"], 4), "threshold": THRESHOLD, "threshold_refused": result["refused_by"] == "threshold",
+               "model_declined": result["refused_by"] == "model",
                "output_redactions": redactions}
     return {"answer": text, "refused": result["refused"], "sources": result["sources"], "guardrails": guards}
