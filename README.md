@@ -2,10 +2,6 @@
 
 Delivery-time, cancellation-risk and support-assistant system: one reproducible repository that covers the whole pipeline, from dirty order data to a served, monitored and fairness-checked API.
 
-**Live demo:** [prajwaln08.github.io/zomato-order-intelligence-platform](https://prajwaln08.github.io/zomato-order-intelligence-platform/) (static copy of the web demo; see [Web demo](#web-demo))
-
-![Web demo overview](docs/screenshots/overview.png)
-
 > Fictional exercise. All data is synthetic, produced by `data/generate_data.py` (seed 2026). No real Zomato data, policy or system is involved.
 
 ## What the system does
@@ -138,7 +134,6 @@ mlops/         pipeline_gates.py, monitoring.py, drift.py
 tests/         api_checks.py
 docs/          verification log, model cards, decision records
 demo/          web demo: server.py, the web front end in web/, and export_static.py for the static copy
-docs/screenshots/  screenshots of the web demo used in this README
 ```
 
 `logs/` and `chroma_store/` are created at runtime and are gitignored on purpose.
@@ -215,16 +210,6 @@ The front end also runs without a server, as static files (published from this r
 ```bash
 PYTHONPATH=. python demo/export_static.py --assistant   # writes demo/web/data/; --assistant records the assistant runs
 ```
-
-Live: [prajwaln08.github.io/zomato-order-intelligence-platform](https://prajwaln08.github.io/zomato-order-intelligence-platform/)
-
-| Order simulator | Guardrail trace |
-|---|---|
-| ![Order simulator](docs/screenshots/simulator.png) | ![Support assistant](docs/screenshots/assistant.png) |
-
-| Operations console | Customer segments (dark mode) |
-|---|---|
-| ![Operations console](docs/screenshots/operations.png) | ![Customer segments](docs/screenshots/customers-dark.png) |
 
 The name is marked Zomato* because this is an independent case study on synthetic data, not affiliated with or endorsed by Zomato.
 
