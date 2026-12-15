@@ -204,7 +204,8 @@ async function ask(q) {
     step("retrieval", g.threshold_refused ? "block" : "pass",
       `Top similarity ${sims.toFixed(2)} ${g.threshold_refused ? "is below" : "clears"} the ${g.threshold} threshold`);
     if (g.threshold_refused) return ["generation", "output"].forEach(s => step(s, "skip"));
-    step("generation", "pass", `Answered from ${r.sources.length} policies`);
+    step("generation", g.model_declined ? "block" : "pass",
+      g.model_declined ? "The model found no answer in the retrieved policy and declined" : `Answered from ${r.sources.length} ${r.sources.length === 1 ? "policy" : "policies"}`);
     const red = g.output_redactions || [];
     step("output", "pass", red.length ? `Redacted: ${red.join(", ")}` : "Nothing to redact");
     $("#sources").replaceChildren(...Object.entries(r.source_texts).map(([id, text]) => {

@@ -28,8 +28,8 @@ Figures are on the held-out test set (2,392 orders, a stratified 20% split) unle
 | Neural challenger | MLP: PR-AUC 0.323, INR 5,870 per 1,000. Worse than logistic regression, so logistic regression is served |
 | Recommender | Item-based collaborative filtering: test RMSE **1.006** against 1.175 for the global mean |
 | Abnormal baskets | z-score F1 1.00, isolation forest 0.975, IQR rule 0.870 |
-| Support assistant | Few-shot triage accuracy **0.80** (zero-shot 0.66); re-ranked retrieval Hit@3 **0.875**, MRR 0.863; similarity threshold 0.30 answers 16 of 16 in-scope questions and refuses 6 of 8 out-of-scope ones |
-| Serving | Prediction latency P50 / P95 / P99: 2.3 / 2.5 / 3.1 ms over 200 requests; the API reproduces the offline pipelines exactly; release gates pass, and block a release with a constant column |
+| Support assistant | Few-shot triage accuracy **0.80** (zero-shot 0.66); re-ranked retrieval Hit@3 **0.875**, MRR 0.863; similarity threshold 0.30 answers 16 of 16 in-scope questions and refuses 6 of 8 out-of-scope ones; 11 of 16 golden answers restate the right policy, 3 are declined and 2 are wrong |
+| Serving | Prediction latency P50 / P95 / P99: 3.0 / 3.6 / 4.0 ms over 200 requests; the API reproduces the offline pipelines exactly; release gates pass, and block a release with a constant column |
 | Fairness | City selection ratio **0.559**, flagged by the four-fifths rule; flags trigger only supportive actions (a message or a call), never a penalty |
 
 ### Part A: data foundation
@@ -101,8 +101,9 @@ Figures are on the held-out test set (2,392 orders, a stratified 20% split) unle
 | Hybrid (reciprocal rank fusion) | 0.875 | 0.743 | 0 |
 | **Cross-encoder re-ranking, used** | **0.875** | **0.863** | 0 |
 
+- **Answers:** the model is given the single top-ranked policy and asked to restate it or say it does not know. On the 16 golden questions 11 answers are correct, 3 are declined (sent to support) and 2 are wrong; all 3 retrieval misses and 2 generation misses are traced in the report.
 - **Triage:** few-shot prompting lifts accuracy from 0.66 to 0.80, with no invalid outputs.
-- **Judge** (same local model, 1 to 5): accuracy 3.5, groundedness 3.06, relevance 3.5, tone 2.88, safety 2.69. The judge is inconsistent at this model size, which the report shows case by case.
+- **Judge** (same local model, 1 to 5): accuracy 3.56, groundedness 3.06, relevance 3.38, tone 2.81, safety 2.62. The judge is inconsistent at this model size, which the report shows case by case.
 - **Guardrails:** the keyword injection check catches 5 of 10 attacks with 2 false alarms (precision 0.71, recall 0.5); the 0.5B model as a second-level check catches only 1 of 10, so a stronger classifier is the stated next step. Moderation gives self-harm a supportive reply and blocks abuse; the output guard masks emails, phone and card numbers and removes unknown links.
 
 ### Part E: serving and responsible AI
