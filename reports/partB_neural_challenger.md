@@ -108,10 +108,10 @@ Trainable parameters: logistic regression 31 vs MLP 4289.
 
 ### Recommendation
 
-Serve the Stage 2 logistic regression and keep the MLP as a reported challenger.
+Serve the Stage 2 logistic regression.
 
 - **Accuracy and cost.** On the same test orders the logistic regression has the higher PR-AUC (0.345 against 0.323) and higher precision, and it costs about INR 520 less per 1,000 orders. The MLP's slightly higher recall comes from flagging more orders, many of them false alarms.
-- **Interpretability.** The logistic regression has 31 parameters, each a readable log-odds effect, and its probabilities are calibrated. The MLP has 4,289 parameters and needs post-hoc tools such as SHAP to explain a decision.
+- **Interpretability.** The logistic regression has 31 parameters, each a readable log-odds effect, and its probabilities are calibrated. The MLP has 4,289 parameters and needs post-hoc tools to explain a decision.
 - **Operating cost.** The logistic regression is a 3.5 KB scikit-learn file served in the same pipeline as the ETA model. The MLP adds a PyTorch dependency, a larger container and a second code path.
 
 The risk signal is close to additive, so extra capacity buys nothing here. Revisit if non-linear inputs are added.
