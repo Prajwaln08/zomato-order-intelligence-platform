@@ -56,15 +56,19 @@ app = FastAPI(title="Zomato Order Intelligence API", lifespan=lifespan)
 
 @app.middleware("http")
 async def count_errors(request: Request, call_next):
-    counted = request.url.path.startswith(("/predict", "/support"))
+    path, started = request.url.path, time.perf_counter()
+    counted = path.startswith(("/predict", "/support"))
+    meta = request.app.state.meta
+    version = {"/predict/eta": meta["eta"]["version"], "/predict/cancel-risk": meta["cancel"]["version"],
+               "/support/ask": MODEL_REVISION[:12]}.get(path)
     try:
         response = await call_next(request)
     except Exception:                                        # an unhandled error is a failed request too
         if counted:
-            request.app.state.monitor.record_error()
+            request.app.state.monitor.record_error(path, version, 500, started)
         raise
-    if counted and response.status_code >= 400:
-        request.app.state.monitor.record_error()
+    if counted and response.status_code >= 400:              # only the path and status are logged, never the body
+        request.app.state.monitor.record_error(path, version, response.status_code, started)
     return response
 
 
