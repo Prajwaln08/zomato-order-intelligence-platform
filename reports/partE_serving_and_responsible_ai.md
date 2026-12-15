@@ -91,7 +91,9 @@ The 5% minority-share threshold is a parameter (`--min-minority`, default `MIN_M
 - ETA: the validation RMSE of the order's distance band, an error bar in minutes;
 - support: the top retrieval similarity.
 
-No request body, identifier, question text or key is written.
+A rejected or failed request (status 400 or above) also writes one line with the same fields: its prediction and confidence are null and a `status_code` field is added, so the log has exactly one line per request.
+
+No request body, customer or order identifier, question text or key is written; the `request_id` is random and links to nothing.
 
 **Metrics.** `mlops/monitoring.py` keeps:
 
@@ -106,8 +108,8 @@ The run below sent 200 prediction requests (alternating ETA and cancel risk on 1
 
 | requests | p50 | p95 | p99 |
 |---|---|---|---|
-| 200 prediction requests (100 ETA + 100 cancel-risk) | 1.905 | 1.997 | 2.28 |
-| 5 support questions (local LLM) | 1,244.474 | 2,413.771 | 2,621.526 |
+| 200 prediction requests (100 ETA + 100 cancel-risk) | 2.29 | 2.541 | 3.115 |
+| 5 support questions (local LLM) | 1,496.78 | 5,692.781 | 6,518.75 |
 
 Why P99 rather than the mean: the slowest 1% of requests are the ones customers notice and every frequent user meets several times a day, so a healthy-looking average can hide a tail that times out the checkout.
 

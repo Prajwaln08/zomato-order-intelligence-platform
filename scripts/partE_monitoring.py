@@ -53,6 +53,8 @@ latency = pd.DataFrame(
 print(latency.round(3).to_string(index=False))
 print(summary)
 print(f"log lines written: {len(lines)}")
+errors = [l for l in lines if json.loads(l).get("status_code")]
+assert len(lines) == 206 and len(errors) == 1, "every request, the failed one included, must write exactly one line"
 assert all("order_id" not in l and "customer_id" not in l and "question" not in l for l in lines), (
     "log contains a request field"
 )
@@ -69,7 +71,9 @@ write_section(
     "monitoring",
     "Command: `PYTHONPATH=. python scripts/partE_monitoring.py`\n\n"
     + text
-    + f"\n\n**20 sample lines of `logs/predictions.jsonl`** ({len(lines)} lines written; no request body, identifier "
-    "or personal data)\n\n```json\n" + "\n".join(lines[:10] + lines[-10:]) + "\n```",
+    + f"\n\n**20 sample lines of `logs/predictions.jsonl`** ({len(lines)} lines written, one per request including the "
+    "rejected one; no request body, customer or order identifier, or personal data)\n\n```json\n"
+    + "\n".join(lines[:10] + lines[-10:])  # the last ten include the rejected request
+    + "\n```",
 )
 print(f"report updated: {REPORT}, {VLOG}")

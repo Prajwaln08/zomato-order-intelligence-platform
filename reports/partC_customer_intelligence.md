@@ -59,11 +59,13 @@ Sum of ratios = 1.000000 (asserted 1 within 1e-6). Components needed for 95% of 
 
 **Segment names and actions**
 
-| Segment | Business name | Profile (unscaled means) | Recommended action |
-|---|---|---|---|
-| 1 (largest) | **Occasional budget diners** | About 3 orders a month, about INR 280 baskets, few promos, rarely late at night | Re-engagement: a "second order this month" nudge with a small free-delivery threshold to lift frequency without deep discounts. |
-| 2 | **Frequent deal-seekers** | About 9 orders a month, about INR 420 baskets, a promo on 45% of orders | Move them from blanket discounts to a loyalty or subscription plan (for example free delivery for a monthly fee), which keeps frequency while cutting promo cost per order. |
-| 0 (smallest) | **Late-night premium diners** | About 5 orders a month, the highest baskets (about INR 650), 40% of orders late at night | Operations: secure rider and restaurant capacity after 10 pm in their areas. Marketing: curated premium late-night menus rather than discounts, since they rarely use promos. |
+Unscaled means are copied from the table above, so each segment's full profile and its action sit in one row.
+
+| Segment | Business name | Customers | monthly_orders | avg_order_value_inr | promo_share | late_night_share | Recommended action |
+|---|---|---|---|---|---|---|---|
+| 1 (largest) | **Occasional budget diners** | 842 | 3.063 | 280.618 | 0.101 | 0.054 | Re-engagement: a "second order this month" nudge with a small free-delivery threshold to lift frequency without deep discounts. |
+| 2 | **Frequent deal-seekers** | 620 | 9.008 | 421.314 | 0.451 | 0.097 | Move them from blanket discounts to a loyalty or subscription plan (for example free delivery for a monthly fee), which keeps frequency while cutting promo cost per order. |
+| 0 (smallest) | **Late-night premium diners** | 338 | 5.076 | 647.268 | 0.15 | 0.402 | Operations: secure rider and restaurant capacity after 10 pm in their areas. Marketing: curated premium late-night menus rather than discounts, since they rarely use promos. |
 
 **PCA results.** The first two principal components explain about 94% of the variance, and three are needed to pass 95%. The centroid table shows the three segments well apart in that plane:
 
@@ -103,9 +105,9 @@ Evidence for the z-score discussion: skewness of `order_value_inr` (all cleaned 
 
 **Deployment choice** (at most 120 words)
 
-Deploy the isolation forest at contamination 0.01: in the table it catches 117 of 120 injected baskets with 3 false alarms (F1 0.975). The z-score rule scored perfectly only because these baskets (INR 14,000 and above, z ≥ 4.87) lie far beyond even an inflated cut-off.
+Deploy the isolation forest at contamination 0.01. The table supports it: F1 0.975 (117 of 120 caught, 3 false alarms), within 0.025 of the z-score rule and above the IQR rule (0.870). The z-score rule's perfect score holds only because these baskets lie far out (z ≥ 4.87).
 
-A z-score rule fails under strong skew, where the mean and standard deviation describe the bulk poorly, and under masking, where extremes inflate the standard deviation. Both conditions are present here: skewness 10.5 (10.6 in Part A), and the 120 extremes inflate the standard deviation 6.3×, lifting the cut-off from about INR 2,060 to INR 9,180, so moderately abnormal baskets would pass. The isolation forest needs neither statistic and also uses item counts.
+A z-score rule fails under strong skew, where the mean and standard deviation describe the bulk poorly, and under masking, where extremes inflate the standard deviation. Both conditions are present here: skewness 10.5 (10.6 in Part A), and the 120 extremes inflate the standard deviation 6.3×, lifting the cut-off from about INR 2,060 to INR 9,180, so moderately abnormal baskets would pass. The forest needs neither statistic.
 
 ## 5. Item-based collaborative filtering
 

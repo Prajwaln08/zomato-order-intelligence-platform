@@ -1,4 +1,4 @@
-"""Prediction logging (one JSON line per request) and in-process metrics: counter, gauge and latency distribution."""
+"""Prediction logging (one JSON line per request, failed ones included) and in-process metrics: counter, gauge and latency distribution."""
 import json
 import time
 import uuid
@@ -27,14 +27,20 @@ class Monitor:
         self.latencies_ms.append(latency)
         if flagged is not None:
             self.recent_flags.append(flagged)
+        self._write(endpoint, model_version, prediction, round(confidence, 4), latency)
+
+    def record_error(self, endpoint: str, model_version: str | None, status_code: int, started: float) -> None:
+        """Count and log one failed request: no prediction or confidence exists, so both are null and the status is kept."""
+        self.total_errors += 1
+        self._write(endpoint, model_version, None, None, (time.perf_counter() - started) * 1000, status_code=status_code)
+
+    @staticmethod
+    def _write(endpoint: str, model_version: str | None, prediction, confidence, latency: float, **extra) -> None:
         LOG_PATH.parent.mkdir(exist_ok=True)
         with LOG_PATH.open("a") as f:
             f.write(json.dumps({"timestamp": datetime.now(UTC).isoformat(timespec="milliseconds"), "request_id": uuid.uuid4().hex[:12],
                                 "endpoint": endpoint, "model_version": model_version, "prediction": prediction,
-                                "confidence": round(confidence, 4), "latency_ms": round(latency, 3)}) + "\n")
-
-    def record_error(self) -> None:
-        self.total_errors += 1
+                                "confidence": confidence, "latency_ms": round(latency, 3)} | extra) + "\n")
 
     @property
     def flagged_share(self) -> float:

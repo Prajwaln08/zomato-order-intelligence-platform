@@ -29,7 +29,7 @@ Figures are on the held-out test set (2,392 orders, a stratified 20% split) unle
 | Recommender | Item-based collaborative filtering: test RMSE **1.006** against 1.175 for the global mean |
 | Abnormal baskets | z-score F1 1.00, isolation forest 0.975, IQR rule 0.870 |
 | Support assistant | Few-shot triage accuracy **0.80** (zero-shot 0.66); re-ranked retrieval Hit@3 **0.875**, MRR 0.863; similarity threshold 0.30 answers 16 of 16 in-scope questions and refuses 6 of 8 out-of-scope ones |
-| Serving | Prediction latency P50 / P95 / P99: 1.9 / 2.0 / 2.3 ms over 200 requests; the API reproduces the offline pipelines exactly; release gates pass, and block a release with a constant column |
+| Serving | Prediction latency P50 / P95 / P99: 2.3 / 2.5 / 3.1 ms over 200 requests; the API reproduces the offline pipelines exactly; release gates pass, and block a release with a constant column |
 | Fairness | City selection ratio **0.559**, flagged by the four-fifths rule; flags trigger only supportive actions (a message or a call), never a penalty |
 
 ### Part A: data foundation
