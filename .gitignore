@@ -22,7 +22,6 @@ logs/
 *.jpeg
 *.svg
 *.pdf
-!docs/screenshots/*.png
 
 # Local working files only (never part of the submission)
 assignment.md
