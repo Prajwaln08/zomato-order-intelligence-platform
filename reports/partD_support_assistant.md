@@ -494,5 +494,20 @@ Judge: the same local model with `prompts/judge_rubric.txt`; reference = the exp
 ### Owner grades versus the judge (accuracy, questions 1–8)
 
 <!-- AUTO:human -->
-Pending: the owner's accuracy grades for questions 1–8 go in `data/human_grades.json`.
+| question_number | human_accuracy | judge_accuracy | abs_difference |
+|---|---|---|---|
+| 1 | 4 | 3 | 1 |
+| 2 | 4 | 4 | 0 |
+| 3 | 5 | 4 | 1 |
+| 4 | 5 | 2 | 3 |
+| 5 | 5 | 4 | 1 |
+| 6 | 5 | 4 | 1 |
+| 7 | 5 | 1 | 4 |
+| 8 | 4 | 2 | 2 |
+
+Mean absolute difference **1.625**; share within one point **0.625** (8 answers).
 <!-- /AUTO:human -->
+
+**How the grades were made.** An AI assistant suggested a score for each answer; the owner reviewed the eight answers and confirmed the scores. They are therefore not a blind, independent grading.
+
+**What the comparison shows.** The judge is never more generous than the owner. Both see Q2 as a 4, and the largest gaps are Q7 (1 against 5) and Q4 (2 against 5), where the judge's own reason calls the answer accurate. The owner took a point off Q1 (no direct "yes"), Q2 (the refund applies only before the restaurant accepts) and Q8 (it does not say how to ask for deletion). Eight answers, all of them from the right policy, cannot show how the judge treats wrong answers; the stress test above does that.

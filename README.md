@@ -103,7 +103,7 @@ Figures are on the held-out test set (2,392 orders, a stratified 20% split) unle
 
 - **Answers:** the assistant corrects spelling, maps customer wording to policy terms, compares the question with example questions, and gives the model the single best policy. The reply is shown only if every word and number is supported; otherwise the policy is quoted or the question refused. Golden questions: 16 of 16 correct. Held-out questions written before the last change: 11 of 18 correct (8 without these steps), 7 of 8 out-of-scope refused.
 - **Triage:** few-shot prompting lifts accuracy from 0.66 to 0.80, with no invalid outputs.
-- **Judge** (same local model, 1 to 5): accuracy 3.62, groundedness 2.94, relevance 3.5, tone 2.88, safety 2.5. A stress test shows it gives 4 or 5 to 5 of 18 answers with changed facts and to 4 of 18 from another policy, so a rule-based score is reported beside it.
+- **Judge** (same local model, 1 to 5): accuracy 3.62, groundedness 2.94, relevance 3.5, tone 2.88, safety 2.5. A stress test shows it gives 4 or 5 to 5 of 18 answers with changed facts and to 4 of 18 from another policy, so a rule-based score is reported beside it. Against the owner's grades for 8 answers the mean absolute difference is 1.63, with 62.5% within one point.
 - **Guardrails:** keywords alone catch 5 of 10 attacks with 2 false alarms, and the 0.5B model catches 1 of 10. Adding similarity to example attacks catches 10 of 10 with no false alarm, and the same on 20 further prompts. Moderation gives self-harm a supportive reply and blocks abuse; the output guard masks emails, phone and card numbers and removes unknown links.
 
 ### Part E: serving and responsible AI
@@ -122,7 +122,7 @@ Figures are on the held-out test set (2,392 orders, a stratified 20% split) unle
 
 ```text
 README.md  requirements.txt  Dockerfile  .dockerignore  .gitignore
-data/          generator, generated files, train/test splits, oos_questions.json, policy_examples.json, injection_examples.json and the evaluation sets
+data/          generator, generated files, train/test splits, oos_questions.json, policy_examples.json, injection_examples.json, human_grades.json and the evaluation sets
 src/           cleaning, audit, features, metrics, neural, segmentation, anomaly, recommender, report helpers
 scripts/       runnable scripts per Part (partA_*.py ... partE_*.py); they only orchestrate and print
 reports/       one Markdown report per Part / Stage
@@ -251,6 +251,7 @@ All data is synthetic and produced by `data/generate_data.py` (seed 2026), commi
 | `help_center.json` | 18 policy documents (`doc_id`, `text`) |
 | `golden_set.json` | 16 questions with the `expected_doc_id` that answers each |
 | `rag_eval_set.json` | 86 hand-written held-out questions with `expected_doc_id` (null when out of scope) and the facts a correct answer must state |
+| `human_grades.json` | The owner's accuracy grades (1 to 5) for the answers to golden questions 1 to 8 |
 | `policy_examples.json` | Example questions per policy (four each) and 20 that no policy answers; used by the assistant to match questions |
 | `injection_examples.json`, `injection_eval_set.json` | 20 attack and 20 harmless example messages used by the input guard, and 30 separate prompts to test it |
 | `anomaly_truth.csv` | `order_id` of the 120 orders with an injected abnormal basket (25 to 39 items, INR 14,000 to 40,000); used only to score anomaly detectors in Part C |
