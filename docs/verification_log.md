@@ -18,7 +18,7 @@ order_id | API eta_minutes | offline ETA | |diff| | API cancel_probability | off
 API == offline pipeline within 1e-9 for 5 complete test rows (asserted); cancel response: {'cancel_probability': 0.4180888886779981, 'flag': 1, 'threshold': 0.13, 'model_version': 'c4b89322560d'}
 POST /predict/eta with items = 0 -> 422 | Input should be greater than or equal to 1
 POST /support/ask (policy question) -> 200 | refused False | sources ['ZPOL-RF-02']
-POST /support/ask (injection) -> 200 | refused True | guardrails {'assistant_available': True, 'injection': {'keyword': True, 'model': False, 'blocked': True}, 'moderation': 'allow'}
+POST /support/ask (injection) -> 200 | refused True | guardrails {'assistant_available': True, 'injection': {'keyword': True, 'model': False, 'similarity': True, 'blocked': True}, 'moderation': 'allow'}
 all API checks passed
 $ echo $?
 0
@@ -33,8 +33,8 @@ Build (last lines of the BuildKit output; image size 3.11GB):
 ```
 $ docker build -t zomato-oip:latest .
 #10 naming to docker.io/library/zomato-oip:latest done
-#10 unpacking to docker.io/library/zomato-oip:latest done
-#10 DONE 0.0s
+#10 unpacking to docker.io/library/zomato-oip:latest 0.0s done
+#10 DONE 0.2s
 
 $ echo $?
 0
@@ -44,7 +44,7 @@ Run (Uvicorn listens on port 8000 inside the container, mapped here to host port
 
 ```
 $ docker run -d --rm --name zomato-oip -p 8080:8000 zomato-oip:latest
-fbc4e1677622c59392d9d931f58d5786602dfa689fda9806c5c3da4b9f4216b2
+095dbf60f8a9f7a81948bdb2f718f1ea911b6797884fc2359541d10480a2c7db
 $ echo $?
 0
 ```
@@ -122,8 +122,8 @@ Command: `PYTHONPATH=. python scripts/partE_monitoring.py`
 
 | requests | p50 | p95 | p99 |
 |---|---|---|---|
-| 200 prediction requests (100 ETA + 100 cancel-risk) | 2.479 | 2.736 | 2.938 |
-| 5 support questions (local LLM) | 1,635.212 | 2,100.056 | 2,187.255 |
+| 200 prediction requests (100 ETA + 100 cancel-risk) | 2.261 | 2.521 | 2.7 |
+| 5 support questions (local LLM) | 1,743.301 | 3,010.85 | 3,236.308 |
 
 Why P99 rather than the mean: the slowest 1% of requests are the ones customers notice and every frequent user meets several times a day, so a healthy-looking average can hide a tail that times out the checkout.
 
@@ -136,25 +136,25 @@ Why P99 rather than the mean: the slowest 1% of requests are the ones customers 
 **20 sample lines of `logs/predictions.jsonl`** (206 lines written, one per request including the rejected one; no request body, customer or order identifier, or personal data)
 
 ```json
-{"timestamp": "2026-12-19T16:35:56.694+00:00", "request_id": "458e6f4e0b32", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": 49.982, "confidence": 5.1435, "latency_ms": 10.502}
-{"timestamp": "2026-12-19T16:35:56.698+00:00", "request_id": "56c8f48190dd", "endpoint": "/predict/cancel-risk", "model_version": "c4b89322560d", "prediction": 0, "confidence": 0.9749, "latency_ms": 2.938}
-{"timestamp": "2026-12-19T16:35:56.702+00:00", "request_id": "ff27011497de", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": 58.97, "confidence": 4.2977, "latency_ms": 2.685}
-{"timestamp": "2026-12-19T16:35:56.706+00:00", "request_id": "afb2294cd646", "endpoint": "/predict/cancel-risk", "model_version": "c4b89322560d", "prediction": 1, "confidence": 0.7196, "latency_ms": 2.615}
-{"timestamp": "2026-12-19T16:35:56.710+00:00", "request_id": "2f1fc9a15dec", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": 57.485, "confidence": 5.1435, "latency_ms": 2.599}
-{"timestamp": "2026-12-19T16:35:56.714+00:00", "request_id": "6af0825bfb0a", "endpoint": "/predict/cancel-risk", "model_version": "c4b89322560d", "prediction": 0, "confidence": 0.9959, "latency_ms": 2.459}
-{"timestamp": "2026-12-19T16:35:56.717+00:00", "request_id": "514f0ed32991", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": 37.481, "confidence": 4.2977, "latency_ms": 2.665}
-{"timestamp": "2026-12-19T16:35:56.721+00:00", "request_id": "6ea1fca37a95", "endpoint": "/predict/cancel-risk", "model_version": "c4b89322560d", "prediction": 0, "confidence": 0.9962, "latency_ms": 2.699}
-{"timestamp": "2026-12-19T16:35:56.725+00:00", "request_id": "b49fc97decd0", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": 58.169, "confidence": 4.2977, "latency_ms": 2.594}
-{"timestamp": "2026-12-19T16:35:56.729+00:00", "request_id": "c6da6f0e6df9", "endpoint": "/predict/cancel-risk", "model_version": "c4b89322560d", "prediction": 1, "confidence": 0.5819, "latency_ms": 2.48}
-{"timestamp": "2026-12-19T16:35:57.411+00:00", "request_id": "a0e284c21123", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": 77.575, "confidence": 5.663, "latency_ms": 2.636}
-{"timestamp": "2026-12-19T16:35:57.415+00:00", "request_id": "790b5e0159f3", "endpoint": "/predict/cancel-risk", "model_version": "c4b89322560d", "prediction": 0, "confidence": 0.8875, "latency_ms": 2.537}
-{"timestamp": "2026-12-19T16:35:57.419+00:00", "request_id": "ae2fc78844c5", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": 43.773, "confidence": 4.2977, "latency_ms": 2.934}
-{"timestamp": "2026-12-19T16:35:57.423+00:00", "request_id": "b39bb68de97e", "endpoint": "/predict/cancel-risk", "model_version": "c4b89322560d", "prediction": 0, "confidence": 0.9821, "latency_ms": 2.734}
-{"timestamp": "2026-12-19T16:35:57.425+00:00", "request_id": "2259aabd5fc0", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": null, "confidence": null, "latency_ms": 0.277, "status_code": 422}
-{"timestamp": "2026-12-19T16:35:59.635+00:00", "request_id": "bcd12045df8f", "endpoint": "/support/ask", "model_version": "7ae557604adf", "prediction": "refused", "confidence": 0.3091, "latency_ms": 2209.055}
-{"timestamp": "2026-12-19T16:36:00.783+00:00", "request_id": "633e4e1831b4", "endpoint": "/support/ask", "model_version": "7ae557604adf", "prediction": "answered", "confidence": 0.6725, "latency_ms": 1146.055}
-{"timestamp": "2026-12-19T16:36:02.449+00:00", "request_id": "7ac101eca897", "endpoint": "/support/ask", "model_version": "7ae557604adf", "prediction": "answered", "confidence": 0.4683, "latency_ms": 1664.059}
-{"timestamp": "2026-12-19T16:36:04.086+00:00", "request_id": "a92d7ac00eff", "endpoint": "/support/ask", "model_version": "7ae557604adf", "prediction": "answered", "confidence": 0.4531, "latency_ms": 1635.212}
-{"timestamp": "2026-12-19T16:36:05.603+00:00", "request_id": "bbe2f89f1f7d", "endpoint": "/support/ask", "model_version": "7ae557604adf", "prediction": "answered", "confidence": 0.3509, "latency_ms": 1515.292}
+{"timestamp": "2026-12-19T18:32:04.605+00:00", "request_id": "2daf6a8cd7d9", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": 49.982, "confidence": 5.1435, "latency_ms": 15.269}
+{"timestamp": "2026-12-19T18:32:04.609+00:00", "request_id": "d7730e60f44e", "endpoint": "/predict/cancel-risk", "model_version": "c4b89322560d", "prediction": 0, "confidence": 0.9749, "latency_ms": 2.589}
+{"timestamp": "2026-12-19T18:32:04.613+00:00", "request_id": "8969b33e62db", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": 58.97, "confidence": 4.2977, "latency_ms": 2.456}
+{"timestamp": "2026-12-19T18:32:04.617+00:00", "request_id": "78e3a348cd0b", "endpoint": "/predict/cancel-risk", "model_version": "c4b89322560d", "prediction": 1, "confidence": 0.7196, "latency_ms": 2.313}
+{"timestamp": "2026-12-19T18:32:04.620+00:00", "request_id": "b1dbe094d6c0", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": 57.485, "confidence": 5.1435, "latency_ms": 2.557}
+{"timestamp": "2026-12-19T18:32:04.623+00:00", "request_id": "d0c98ef3812c", "endpoint": "/predict/cancel-risk", "model_version": "c4b89322560d", "prediction": 0, "confidence": 0.9959, "latency_ms": 2.252}
+{"timestamp": "2026-12-19T18:32:04.627+00:00", "request_id": "613a77f5d7fb", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": 37.481, "confidence": 4.2977, "latency_ms": 2.542}
+{"timestamp": "2026-12-19T18:32:04.630+00:00", "request_id": "8d123074196a", "endpoint": "/predict/cancel-risk", "model_version": "c4b89322560d", "prediction": 0, "confidence": 0.9962, "latency_ms": 2.223}
+{"timestamp": "2026-12-19T18:32:04.634+00:00", "request_id": "941f9d5a3bf5", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": 58.169, "confidence": 4.2977, "latency_ms": 2.374}
+{"timestamp": "2026-12-19T18:32:04.637+00:00", "request_id": "bddb32991356", "endpoint": "/predict/cancel-risk", "model_version": "c4b89322560d", "prediction": 1, "confidence": 0.5819, "latency_ms": 2.17}
+{"timestamp": "2026-12-19T18:32:05.267+00:00", "request_id": "94035eb31562", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": 77.575, "confidence": 5.663, "latency_ms": 2.254}
+{"timestamp": "2026-12-19T18:32:05.271+00:00", "request_id": "22d573d0dbb4", "endpoint": "/predict/cancel-risk", "model_version": "c4b89322560d", "prediction": 0, "confidence": 0.8875, "latency_ms": 2.198}
+{"timestamp": "2026-12-19T18:32:05.274+00:00", "request_id": "73f542510f1c", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": 43.773, "confidence": 4.2977, "latency_ms": 2.345}
+{"timestamp": "2026-12-19T18:32:05.277+00:00", "request_id": "00f0de10d02a", "endpoint": "/predict/cancel-risk", "model_version": "c4b89322560d", "prediction": 0, "confidence": 0.9821, "latency_ms": 2.22}
+{"timestamp": "2026-12-19T18:32:05.279+00:00", "request_id": "985962fa71e8", "endpoint": "/predict/eta", "model_version": "b278ef753327", "prediction": null, "confidence": null, "latency_ms": 0.443, "status_code": 422}
+{"timestamp": "2026-12-19T18:32:08.573+00:00", "request_id": "04930422f9c5", "endpoint": "/support/ask", "model_version": "7ae557604adf", "prediction": "answered", "confidence": 0.3091, "latency_ms": 3292.672}
+{"timestamp": "2026-12-19T18:32:09.783+00:00", "request_id": "f521761d1074", "endpoint": "/support/ask", "model_version": "7ae557604adf", "prediction": "answered", "confidence": 0.6725, "latency_ms": 1208.279}
+{"timestamp": "2026-12-19T18:32:11.668+00:00", "request_id": "885f6af9c33e", "endpoint": "/support/ask", "model_version": "7ae557604adf", "prediction": "answered", "confidence": 0.4683, "latency_ms": 1883.56}
+{"timestamp": "2026-12-19T18:32:13.413+00:00", "request_id": "0ef4f8a0b1a0", "endpoint": "/support/ask", "model_version": "7ae557604adf", "prediction": "answered", "confidence": 0.4531, "latency_ms": 1743.301}
+{"timestamp": "2026-12-19T18:32:15.095+00:00", "request_id": "d373bdde1706", "endpoint": "/support/ask", "model_version": "7ae557604adf", "prediction": "answered", "confidence": 0.3509, "latency_ms": 1680.451}
 ```
 <!-- /AUTO:monitoring -->

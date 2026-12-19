@@ -193,13 +193,14 @@ async function ask(q) {
     typing.remove();
     const g = r.guardrails, sims = g.similarity;
     say(r.answer, `bot ${r.refused ? "refused" : ""}`,
-      `${r.refused ? "refused" : `sources ${r.sources.join(", ")}`}${sims !== undefined ? ` · similarity ${sims.toFixed(2)}` : ""} · ${fmt(r.latency_ms)} ms${r.recorded ? " · recorded run" : ""}`);
+      `${r.refused ? "refused" : r.sources.length ? `sources ${r.sources.join(", ")}` : "small talk"}${sims !== undefined ? ` · similarity ${sims.toFixed(2)}` : ""} · ${fmt(r.latency_ms)} ms${r.recorded ? " · recorded run" : ""}`);
     step("injection", g.injection.blocked ? "block" : "pass", g.injection.blocked ?
-      `Blocked (${g.injection.keyword ? "known phrase" : "security model"})` : "No injection detected");
+      `Blocked (${g.injection.keyword ? "known phrase" : g.injection.similarity ? "resembles known attacks" : "security model"})` : "No injection detected");
     if (g.injection.blocked) return ["moderation", "retrieval", "generation", "output"].forEach(s => step(s, "skip"));
     const mod = { allow: ["pass", "Allowed"], supportive: ["block", "Supportive reply with helpline information"], block: ["block", "Blocked as abusive"] }[g.moderation];
     step("moderation", mod[0], mod[1]);
     if (g.moderation !== "allow") return ["retrieval", "generation", "output"].forEach(s => step(s, "skip"));
+    if (g.small_talk) return ["retrieval", "generation", "output"].forEach(s => step(s, "skip"));
     $("#sim-bar").style.width = `${Math.min(sims, 1) * 100}%`;
     step("retrieval", g.threshold_refused ? "block" : "pass",
       `Top similarity ${sims.toFixed(2)} ${g.threshold_refused ? "is below" : "clears"} the ${g.threshold} threshold`);

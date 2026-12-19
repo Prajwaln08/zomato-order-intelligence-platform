@@ -102,5 +102,26 @@ def rerank(query: str, k: int = 10) -> list[tuple[str, float]]:
     return sorted(zip(docs, map(float, scores)), key=lambda x: -x[1])[:k]
 
 
+@cache
+def _examples() -> dict[str, np.ndarray]:
+    return {doc: embed(questions) for doc, questions in json.loads(Path("data/policy_examples.json").read_text()).items()}
+
+
+def match_policy(question: str, query: str) -> tuple[str, str]:
+    """The best policy and the strength of the match: "strong", "weak" or "none". The score adds the re-ranker's relevance for `query` (squashed to 0-1) to half
+    the cosine similarity between the question and the policy's closest example question. Strong = the re-ranker is sure, or the
+    total is high and the question is closer to that policy's examples than to the "none" examples (questions no policy answers).
+    Weak = only clearly closer to the policy's examples. The cut-offs were chosen on the example and golden questions."""
+    vector = embed([question])[0]
+    example = {doc: float((vectors @ vector).max()) for doc, vectors in _examples().items()}
+    relevance = {doc: 1 / (1 + np.exp(-(score + 4) / 2)) for doc, score in rerank(query)}
+    best = max(IDS, key=lambda doc: relevance.get(doc, 0.0) + 0.5 * example[doc])
+    margin = example[best] - example["none"]
+    best_relevance = relevance.get(best, 0.0)
+    if best_relevance >= 0.9 or (margin > 0 and best_relevance + example[best] >= 0.75):
+        return best, "strong"
+    return best, "weak" if margin >= 0.2 else "none"
+
+
 def top_similarity(query: str) -> float:
     return dense(query, 1)[0][1]

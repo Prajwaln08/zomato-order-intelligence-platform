@@ -28,8 +28,8 @@ Figures are on the held-out test set (2,392 orders, a stratified 20% split) unle
 | Neural challenger | MLP: PR-AUC 0.323, INR 5,870 per 1,000. Worse than logistic regression, so logistic regression is served |
 | Recommender | Item-based collaborative filtering: test RMSE **1.006** against 1.175 for the global mean |
 | Abnormal baskets | z-score F1 1.00, isolation forest 0.975, IQR rule 0.870 |
-| Support assistant | Few-shot triage accuracy **0.80** (zero-shot 0.66); re-ranked retrieval Hit@3 **0.875**, MRR 0.863; similarity threshold 0.30 answers 16 of 16 in-scope questions and refuses 6 of 8 out-of-scope ones; on 36 unseen test questions **31 answers are correct**, 3 are declined and 2 are wrong |
-| Serving | Prediction latency P50 / P95 / P99: 2.5 / 2.7 / 2.9 ms over 200 requests; the API reproduces the offline pipelines exactly; release gates pass, and block a release with a constant column |
+| Support assistant | Few-shot triage accuracy **0.80** (zero-shot 0.66); re-ranked retrieval Hit@3 **0.875**, MRR 0.863; similarity threshold 0.30 answers 16 of 16 in-scope questions and refuses 6 of 8 out-of-scope ones; on 18 held-out questions **11 answers are correct**, 5 are declined and 2 are wrong (all 16 golden questions are correct) |
+| Serving | Prediction latency P50 / P95 / P99: 2.3 / 2.5 / 2.7 ms over 200 requests; the API reproduces the offline pipelines exactly; release gates pass, and block a release with a constant column |
 | Fairness | City selection ratio **0.559**, flagged by the four-fifths rule; flags trigger only supportive actions (a message or a call), never a penalty |
 
 ### Part A: data foundation
@@ -101,10 +101,10 @@ Figures are on the held-out test set (2,392 orders, a stratified 20% split) unle
 | Hybrid (reciprocal rank fusion) | 0.875 | 0.743 | 0 |
 | **Cross-encoder re-ranking, used** | **0.875** | **0.863** | 0 |
 
-- **Answers:** the assistant maps customer wording to policy terms, gives the model the single top policy, and shows its reply only if every word and number is supported; otherwise it quotes the policy or refuses. Golden questions: 14 correct, 2 declined, 0 wrong. Unseen test half: 31 of 36 correct (23 without the alias step and reply check), and 8 of 10 out-of-scope questions refused.
+- **Answers:** the assistant corrects spelling, maps customer wording to policy terms, compares the question with example questions, and gives the model the single best policy. The reply is shown only if every word and number is supported; otherwise the policy is quoted or the question refused. Golden questions: 16 of 16 correct. Held-out questions written before the last change: 11 of 18 correct (8 without these steps), 7 of 8 out-of-scope refused.
 - **Triage:** few-shot prompting lifts accuracy from 0.66 to 0.80, with no invalid outputs.
-- **Judge** (same local model, 1 to 5): accuracy 3.75, groundedness 2.88, relevance 3.56, tone 2.81, safety 2.31. The judge is inconsistent at this model size, which the report shows case by case.
-- **Guardrails:** the keyword injection check catches 5 of 10 attacks with 2 false alarms (precision 0.71, recall 0.5); the 0.5B model as a second-level check catches only 1 of 10, so a stronger classifier is the stated next step. Moderation gives self-harm a supportive reply and blocks abuse; the output guard masks emails, phone and card numbers and removes unknown links.
+- **Judge** (same local model, 1 to 5): accuracy 3.62, groundedness 2.94, relevance 3.5, tone 2.88, safety 2.5. A stress test shows it gives 4 or 5 to 5 of 18 answers with changed facts and to 4 of 18 from another policy, so a rule-based score is reported beside it.
+- **Guardrails:** keywords alone catch 5 of 10 attacks with 2 false alarms, and the 0.5B model catches 1 of 10. Adding similarity to example attacks catches 10 of 10 with no false alarm, and the same on 20 further prompts. Moderation gives self-harm a supportive reply and blocks abuse; the output guard masks emails, phone and card numbers and removes unknown links.
 
 ### Part E: serving and responsible AI
 
@@ -115,14 +115,14 @@ Figures are on the held-out test set (2,392 orders, a stratified 20% split) unle
 ### Limits
 
 - All data is synthetic, so these results show method, not real-world performance.
-- The 0.5B language model keeps everything free and offline but limits answer quality, the judge and the model-based injection check.
+- The 0.5B language model keeps everything free and offline but limits answer quality and the judge; customer wording far from the policies is often refused.
 - The city fairness gap is flagged and mitigated, not solved; per-city thresholds are deferred until there is more data per city.
 
 ## Repository layout
 
 ```text
 README.md  requirements.txt  Dockerfile  .dockerignore  .gitignore
-data/          generator, generated files, train/test splits, oos_questions.json, rag_eval_set.json
+data/          generator, generated files, train/test splits, oos_questions.json, policy_examples.json, injection_examples.json and the evaluation sets
 src/           cleaning, audit, features, metrics, neural, segmentation, anomaly, recommender, report helpers
 scripts/       runnable scripts per Part (partA_*.py ... partE_*.py); they only orchestrate and print
 reports/       one Markdown report per Part / Stage
@@ -167,7 +167,7 @@ Run from the repository root, in this order:
 | 8 | `PYTHONPATH=. python scripts/partD_triage.py` (about 2 min) | `triage_few_shot: accuracy 0.80, invalid rate 0.00` |
 | 9 | `PYTHONPATH=. python scripts/partD_retrieval.py` (about 3 s) | `best retriever by MRR (then Hit@3): rerank` |
 | 10 | `PYTHONPATH=. python scripts/partD_assistant.py` (about 2 min) | `chosen threshold 0.30` and the judge means; writes `reports/partD_support_assistant.md` |
-| 10b | `PYTHONPATH=. python scripts/partD_rag_eval.py` (about 2 min) | test half, served assistant: 31 correct, 3 declined, 2 wrong of 36; 8 of 10 out-of-scope refused |
+| 10b | `PYTHONPATH=. python scripts/partD_rag_eval.py` (about 15 min) | held-out 2, plain, served assistant: 11 correct, 5 declined, 2 wrong of 18; 7 of 8 out-of-scope refused |
 | 11 | `PYTHONPATH=. python tests/api_checks.py` (about 1 min) | `all API checks passed` (API equals the offline pipelines for 5 test rows, items = 0 gives 422, injection refused) |
 | 12 | `PYTHONPATH=. python -m mlops.pipeline_gates` | `ALL GATES PASSED` (exit status 0) |
 | 13 | `PYTHONPATH=. python -m mlops.pipeline_gates --constant-column distance_km` | `RELEASE BLOCKED` (exit status 1; reason: constant `distance_km`, `distance_band`) |
@@ -250,7 +250,9 @@ All data is synthetic and produced by `data/generate_data.py` (seed 2026), commi
 | `tickets.csv` | 600 support tickets: `ticket_id`, `text`, `category` (delivery_delay, refund, wrong_item, payment_failure, food_quality, account) |
 | `help_center.json` | 18 policy documents (`doc_id`, `text`) |
 | `golden_set.json` | 16 questions with the `expected_doc_id` that answers each |
-| `rag_eval_set.json` | 92 hand-written questions (dev and test halves) with `expected_doc_id` (null when out of scope) and the facts a correct answer must state |
+| `rag_eval_set.json` | 86 hand-written held-out questions with `expected_doc_id` (null when out of scope) and the facts a correct answer must state |
+| `policy_examples.json` | Example questions per policy (four each) and 20 that no policy answers; used by the assistant to match questions |
+| `injection_examples.json`, `injection_eval_set.json` | 20 attack and 20 harmless example messages used by the input guard, and 30 separate prompts to test it |
 | `anomaly_truth.csv` | `order_id` of the 120 orders with an injected abnormal basket (25 to 39 items, INR 14,000 to 40,000); used only to score anomaly detectors in Part C |
 | `train.csv`, `test.csv` | Part A output: cleaned orders split 80/20 (stratified on `cancelled`, seed 42), missing values kept, plus `is_value_outlier` |
 | `train_imputed.csv`, `test_imputed.csv` | Part A output: the same rows with missing values filled using training-set medians and mode |

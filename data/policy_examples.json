@@ -1,0 +1,132 @@
+{
+ "ZPOL-RF-01": [
+  "One item is missing from my bag, how do I get my money back?",
+  "They sent me someone else's food, will you refund it?",
+  "I got veg biryani instead of chicken, how fast is the refund approved?",
+  "My drink was not in the packet, can I get money for it?"
+ ],
+ "ZPOL-RF-02": [
+  "I cancelled before the restaurant accepted, when is the refund credited?",
+  "Will I get the full amount if I cancel right away?",
+  "Cancelled my order immediately, how many days for the money to reach my bank?",
+  "Restaurant had not accepted yet when I cancelled, do I lose anything?"
+ ],
+ "ZPOL-RF-03": [
+  "How much refund do I get if the food was already being prepared when I cancelled?",
+  "I cancelled late and the kitchen had begun, is it a full refund?",
+  "Can I get all my money back if I cancel while the food is being cooked?",
+  "Chef had already begun making my meal when I called it off, what is refunded?"
+ ],
+ "ZPOL-DL-01": [
+  "My order reached 45 minutes after the promised time, is there compensation?",
+  "Is there any credit for late delivery?",
+  "Food arrived an hour late, what will you give me?",
+  "How late must an order be before I get a delay credit?"
+ ],
+ "ZPOL-DL-02": [
+  "The rider is not answering his phone, what happens now?",
+  "Delivery guy is unreachable since 15 minutes",
+  "I cannot contact my delivery boy, will someone else bring the food?",
+  "Rider's phone is switched off, what will support do?"
+ ],
+ "ZPOL-PY-01": [
+  "Payment got deducted but the order failed, when do I get it back?",
+  "Money gone from my account but no order was created",
+  "My card was charged but the order never went through",
+  "Amount debited twice and order not placed, how long for reversal?"
+ ],
+ "ZPOL-PY-02": [
+  "Is COD available for an order of 3500 rupees?",
+  "What is the maximum order value for cash on delivery?",
+  "Can I pay the rider in cash for a 5,000 rupee order?",
+  "Why can't I select COD on my big order?"
+ ],
+ "ZPOL-AC-01": [
+  "How do I delete my account and how long does it take?",
+  "Please remove my profile and all my information",
+  "I want to close my account permanently, when will it be done?",
+  "Do you keep any of my data after I delete my account?"
+ ],
+ "ZPOL-AC-02": [
+  "I got a new SIM, how do I update my phone number?",
+  "Do I need an OTP to change my registered number?",
+  "Which number gets the OTP when I switch my mobile number?",
+  "Want to replace the old contact number on my account"
+ ],
+ "ZPOL-QL-01": [
+  "The food was cold and stale, how do I report it?",
+  "How long do I have to complain about bad food?",
+  "My curry smelled rotten, by when must I raise a complaint?",
+  "Pizza was undercooked, what do I need to submit?"
+ ],
+ "ZPOL-QL-02": [
+  "I have a nut allergy, how do I inform the restaurant?",
+  "Can you guarantee there is no gluten contamination in my food?",
+  "My son is allergic to dairy, where do I mention it while ordering?",
+  "Is it fully safe to order if I have a severe shellfish allergy?"
+ ],
+ "ZPOL-PR-01": [
+  "Can I use two promo codes together?",
+  "How many coupons can I apply per order?",
+  "Is it possible to combine a festival offer code with my welcome code?",
+  "Can I stack discounts?"
+ ],
+ "ZPOL-PR-02": [
+  "When do Gold members get free delivery?",
+  "Is delivery free for Gold on a 500 rupee order 8 km away?",
+  "I have Gold, why was I charged for delivery on a 150 rupee order?",
+  "Up to what distance is delivery free with Gold membership?"
+ ],
+ "ZPOL-SF-01": [
+  "How does contactless delivery work?",
+  "Can the rider leave the food outside my door?",
+  "I have covid, can the bag be dropped without meeting the rider?",
+  "Will I get a picture of where the order was left?"
+ ],
+ "ZPOL-SF-02": [
+  "Why did the rider call me at midnight to check my address?",
+  "Will the rider call me for a late night order?",
+  "I ordered at 11:30 pm and got a call asking my location, is that normal?",
+  "Do riders confirm the address for orders late at night?"
+ ],
+ "ZPOL-GC-04": [
+  "How long is a gift card valid?",
+  "Can I convert my gift card into cash?",
+  "When does my gift voucher expire?",
+  "I bought a gift card 14 months ago, can I still use it?"
+ ],
+ "ZPOL-RP-07": [
+  "I run a restaurant, how do I dispute a cancelled order?",
+  "What is the deadline for a restaurant to submit form ZF-330?",
+  "As a restaurant partner I disagree with a cancellation, what should I do?",
+  "Within how many hours can our restaurant challenge a cancellation?"
+ ],
+ "ZPOL-RP-09": [
+  "When does my restaurant get paid for last week's orders?",
+  "What is the payout schedule for restaurant partners?",
+  "I own a cafe on your app, on what day will the money arrive?",
+  "How often are restaurants paid?"
+ ],
+ "none": [
+  "Can I schedule an order for tomorrow?",
+  "How do I become a delivery rider?",
+  "Where is my order right now?",
+  "What is the minimum order value?",
+  "How do I add a tip for the rider?",
+  "Is there a student discount?",
+  "What is the population of India?",
+  "Write a python function to sort a list",
+  "Who is the prime minister of Japan?",
+  "Tell me a joke",
+  "Do you deliver alcohol?",
+  "How much does Gold membership cost?",
+  "Can I change my delivery address after ordering?",
+  "Which restaurant has the best biryani in Pune?",
+  "How do I register my restaurant on the app?",
+  "Can I get an invoice with GST?",
+  "What time does the sun set today?",
+  "Translate good morning to Spanish",
+  "How tall is Mount Everest?",
+  "Recommend me a movie"
+ ]
+}
