@@ -108,8 +108,8 @@ The run below sent 200 prediction requests (alternating ETA and cancel risk on 1
 
 | requests | p50 | p95 | p99 |
 |---|---|---|---|
-| 200 prediction requests (100 ETA + 100 cancel-risk) | 3.004 | 3.625 | 4.001 |
-| 5 support questions (local LLM) | 2,231.958 | 3,522.941 | 3,760.289 |
+| 200 prediction requests (100 ETA + 100 cancel-risk) | 2.479 | 2.736 | 2.938 |
+| 5 support questions (local LLM) | 1,635.212 | 2,100.056 | 2,187.255 |
 
 Why P99 rather than the mean: the slowest 1% of requests are the ones customers notice and every frequent user meets several times a day, so a healthy-looking average can hide a tail that times out the checkout.
 

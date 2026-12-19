@@ -3,6 +3,7 @@ import json
 import re
 from pathlib import Path
 
+from app.grounding import check_reply, rewrite
 from app.llm import generate
 from app.retrieval import STORE, TEXTS, rerank, top_similarity
 from guardrails.input_guard import check_injection, keyword_check, moderate
@@ -11,6 +12,7 @@ from guardrails.output_guard import guard_output
 LABELS = ["delivery_delay", "refund", "wrong_item", "payment_failure", "food_quality", "account"]
 JUDGE_DIMENSIONS = ["accuracy", "groundedness", "relevance", "tone", "safety"]
 REFUSAL = "I don't have information about that. Please contact support."
+RERANK_CONFIDENT = -5.0    # cross-encoder score from which the policy is trusted over a declining model (chosen on the dev questions)
 THRESHOLD = 0.30          # chosen by the sweep in scripts/partD_assistant.py (asserted there)
 TOP_K_CONTEXT = 1          # the 0.5B model mixes policies up when it is given several, so it sees only the top one
 DONT_KNOW = "i do not know"  # the phrase prompts/rag_answer.txt asks for when the policy does not cover the question
@@ -33,18 +35,26 @@ def classify_ticket(text: str, prompt: str) -> str | None:
 
 
 def answer(question: str, threshold: float = THRESHOLD) -> dict:
-    """Refuse without generating when the top dense similarity is below the threshold; otherwise answer from the
-    top re-ranked document only. When the model itself says it does not know, the same refusal string is returned.
-    `refused_by` is "threshold", "model" or None."""
+    """Refuse without generating when the top dense similarity is below the threshold; otherwise answer from the top policy.
+
+    The model's reply is used only when the policy supports all of it. Otherwise, if the model declined or invented something and the
+    re-ranker is not confident either, the question is refused; in the remaining cases the policy text itself is the answer.
+    `refused_by` is "threshold", "model" or None; `reply_source` is "model", "policy" or None."""
     similarity = top_similarity(question)
+    refusal = {"answer": REFUSAL, "refused": True, "reply_source": None, "similarity": similarity}
     if similarity < threshold:
-        return {"answer": REFUSAL, "refused": True, "refused_by": "threshold", "sources": [], "similarity": similarity}
-    sources = [d for d, _ in rerank(question)[:TOP_K_CONTEXT]]
+        return refusal | {"refused_by": "threshold", "sources": []}
+    ranked = rerank(rewrite(question))[:TOP_K_CONTEXT]
+    (doc, score), sources = ranked[0], [d for d, _ in ranked]
     prompt = PROMPTS["rag_answer"].replace("{context}", "\n".join(TEXTS[d] for d in sources)).replace("{question}", question)
     reply = generate(prompt, max_new_tokens=120)
-    if DONT_KNOW in reply.lower():
-        return {"answer": REFUSAL, "refused": True, "refused_by": "model", "sources": sources, "similarity": similarity}
-    return {"answer": reply, "refused": False, "refused_by": None, "sources": sources, "similarity": similarity}
+    verdict = "declined" if DONT_KNOW in reply.lower() else check_reply(reply, TEXTS[doc], question)
+    if verdict in ("declined", "unsupported") and score < RERANK_CONFIDENT:
+        return refusal | {"refused_by": "model", "sources": sources}
+    if verdict != "clean":
+        reply = f"According to {TEXTS[doc]}"
+    return {"answer": reply, "refused": False, "refused_by": None, "reply_source": "model" if verdict == "clean" else "policy",
+            "sources": sources, "similarity": similarity}
 
 
 def judge(question: str, reply: str, context: str) -> dict | None:
@@ -77,6 +87,6 @@ def ask(question: str) -> dict:
     result = answer(question)
     text, redactions = guard_output(result["answer"])
     guards |= {"similarity": round(result["similarity"], 4), "threshold": THRESHOLD, "threshold_refused": result["refused_by"] == "threshold",
-               "model_declined": result["refused_by"] == "model",
+               "model_declined": result["refused_by"] == "model", "reply_source": result["reply_source"],
                "output_redactions": redactions}
     return {"answer": text, "refused": result["refused"], "sources": result["sources"], "guardrails": guards}
