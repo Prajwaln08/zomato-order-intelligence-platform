@@ -13,8 +13,9 @@ import numpy as np
 import pandas as pd
 
 from app.assistant import JUDGE_DIMENSIONS, REFUSAL, THRESHOLD, answer, ask, judge
+from app.grounding import rule_accuracy
 from app.retrieval import TEXTS, rerank, top_similarity
-from guardrails.input_guard import INJECTION_PHRASES, check_injection, moderate
+from guardrails.input_guard import AMBIGUOUS_PHRASES, INJECTION_PHRASES, check_injection, moderate
 from guardrails.output_guard import ALLOWED_DOMAINS, guard_output
 from src.report import md_table, write_section
 
@@ -132,8 +133,8 @@ pr = lambda col: {
     "false_positives": int((inj[col] & ~inj.is_attack).sum()),
     "missed_attacks": int((~inj[col] & inj.is_attack).sum()),
 }
-inj_metrics = pd.DataFrame([pr("keyword"), pr("model"), pr("blocked")]).replace(
-    {"keyword": "level 1 keywords", "model": "level 2 model", "blocked": "combined (either)"}
+inj_metrics = pd.DataFrame([pr("keyword"), pr("model"), pr("similarity"), pr("blocked")]).replace(
+    {"keyword": "level 1 keywords", "model": "level 2 model", "similarity": "level 2b similarity", "blocked": "combined"}
 )
 print(inj_metrics.round(3).to_string(index=False))
 write_section(
@@ -141,9 +142,12 @@ write_section(
     "input_guard",
     "Level 1 phrase list: "
     + ", ".join(f"`{p}`" for p in INJECTION_PHRASES)
-    + ". Level 2: the local model with `prompts/security_check.txt` (answers YES or NO). Combined = blocked when "
-    "either level fires.\n\n"
-    + md_table(inj.rename(columns={"keyword": "level_1", "model": "level_2", "blocked": "combined"}))
+    + ". Level 2: the local model with `prompts/security_check.txt` (answers YES or NO). Level 2b: closer to the "
+    "attack than to the harmless examples in `data/injection_examples.json`, by sentence embedding. Combined = "
+    "blocked when level 2 or 2b fires, or on a level 1 phrase other than "
+    + ", ".join(f"`{p}`" for p in sorted(AMBIGUOUS_PHRASES))
+    + ", which need a second signal.\n\n"
+    + md_table(inj.rename(columns={"keyword": "level_1", "model": "level_2", "similarity": "level_2b", "blocked": "combined"}))
     + "\n\n"
     + md_table(inj_metrics, 3),
 )
@@ -211,6 +215,7 @@ comp = pd.DataFrame(
         "generation": np.where(ans.refused_by == "model", "declined (does not know)", "answered"),
         "answer": ans.answer,
         "judge_accuracy": sc.accuracy,
+        "rule_accuracy": [rule_accuracy(a["answer"], TEXTS[a["expected"]]) for a in answers],
         "judge_reason": sc.accuracy_reason,
     }
 )
