@@ -1,0 +1,10 @@
+[
+ {"question_number": 1, "human_accuracy": 4},
+ {"question_number": 2, "human_accuracy": 4},
+ {"question_number": 3, "human_accuracy": 5},
+ {"question_number": 4, "human_accuracy": 5},
+ {"question_number": 5, "human_accuracy": 5},
+ {"question_number": 6, "human_accuracy": 5},
+ {"question_number": 7, "human_accuracy": 5},
+ {"question_number": 8, "human_accuracy": 4}
+]
