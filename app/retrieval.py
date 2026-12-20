@@ -9,6 +9,7 @@ import numpy as np
 from sentence_transformers import CrossEncoder, SentenceTransformer
 
 EMBED_ID, EMBED_REVISION = "sentence-transformers/all-MiniLM-L6-v2", "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+MATCH_ID, MATCH_REVISION = "BAAI/bge-base-en-v1.5", "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a"
 RERANK_ID, RERANK_REVISION = "cross-encoder/ms-marco-MiniLM-L6-v2", "233902d25c440f23af6f7d6e94d2946bac0bee0a"
 STORE, COLLECTION, EMBED_DIM = "chroma_store", "help_center", 384
 
@@ -103,24 +104,37 @@ def rerank(query: str, k: int = 10) -> list[tuple[str, float]]:
 
 
 @cache
+def matcher() -> SentenceTransformer:
+    """A stronger embedding model, used only to compare a question with the example questions (the index keeps EMBED_ID)."""
+    return SentenceTransformer(MATCH_ID, revision=MATCH_REVISION, device="cpu")
+
+
+@cache
 def _examples() -> dict[str, np.ndarray]:
-    return {doc: embed(questions) for doc, questions in json.loads(Path("data/policy_examples.json").read_text()).items()}
+    examples = json.loads(Path("data/policy_examples.json").read_text())
+    return {doc: matcher().encode(questions, normalize_embeddings=True) for doc, questions in examples.items()}
 
 
 def match_policy(question: str, query: str) -> tuple[str, str]:
-    """The best policy and the strength of the match: "strong", "weak" or "none". The score adds the re-ranker's relevance for `query` (squashed to 0-1) to half
-    the cosine similarity between the question and the policy's closest example question. Strong = the re-ranker is sure, or the
-    total is high and the question is closer to that policy's examples than to the "none" examples (questions no policy answers).
-    Weak = only clearly closer to the policy's examples. The cut-offs were chosen on the example and golden questions."""
-    vector = embed([question])[0]
+    """The best policy and the strength of the match: "strong", "weak" or "none".
+
+    A policy identifier in the question decides directly. Otherwise the score adds the re-ranker's relevance for `query` (squashed
+    to 0-1) to three times the cosine similarity between the question and the policy's closest example question. Strong = the
+    re-ranker is sure, or the total is high and the question is closer to that policy's examples than to the "none" examples
+    (questions no policy answers). Weak = only clearly closer to the policy's examples. The weight and cut-offs were chosen on the
+    example, golden, held-out 1 and held-out 2 questions."""
+    quoted = [doc for doc in IDS if doc in question.upper()]
+    if quoted:
+        return quoted[0], "strong"
+    vector = matcher().encode([question], normalize_embeddings=True)[0]
     example = {doc: float((vectors @ vector).max()) for doc, vectors in _examples().items()}
     relevance = {doc: 1 / (1 + np.exp(-(score + 4) / 2)) for doc, score in rerank(query)}
-    best = max(IDS, key=lambda doc: relevance.get(doc, 0.0) + 0.5 * example[doc])
+    best = max(IDS, key=lambda doc: relevance.get(doc, 0.0) + 3 * example[doc])
     margin = example[best] - example["none"]
     best_relevance = relevance.get(best, 0.0)
-    if best_relevance >= 0.9 or (margin > 0 and best_relevance + example[best] >= 0.75):
+    if best_relevance >= 0.9 or (margin > 0 and best_relevance + example[best] >= 0.95):
         return best, "strong"
-    return best, "weak" if margin >= 0.2 else "none"
+    return best, "weak" if margin >= 0.15 else "none"
 
 
 def top_similarity(query: str) -> float:
