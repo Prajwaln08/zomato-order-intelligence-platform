@@ -1,8 +1,9 @@
-"""Part D, extra evaluation: the assistant on 86 questions that are neither golden nor example questions, unseen injection attempts, a stress test of
+"""Part D, extra evaluation: the assistant on 140 questions that are neither golden nor example questions, unseen injection attempts, a stress test of
 the judge, and messy inputs.
 
-data/rag_eval_set.json has two sets. "held-out 1" scored an earlier version, whose weak result led to example-based matching, so it is
-not fully independent. "held-out 2" was written after that and before the matching was built, and was scored once, at the end.
+data/rag_eval_set.json has three sets. "held-out 1" scored an earlier version, whose weak result led to example-based matching, so it is
+not fully independent. "held-out 2" was written after that and before the matching was built, and was scored once at
+the time; both then helped to tune the stronger matching model. "held-out 3" was written before that work and scored once after it.
 Scoring is by rule, not by a judge.
 
 Run from the repository root (after partD_build_index.py):  PYTHONPATH=. python scripts/partD_rag_eval.py
@@ -27,7 +28,7 @@ golden = {g["question"] for g in json.loads(Path("data/golden_set.json").read_te
 assert not golden & {q["question"] for q in questions}, "the evaluation set must not repeat golden questions"
 examples = {q for group in json.loads(Path("data/policy_examples.json").read_text()).values() for q in group}
 assert not examples & {q["question"] for q in questions}, "the evaluation set must not repeat example questions"
-assert len({q["question"] for q in questions}) == len(questions) == 86
+assert len({q["question"] for q in questions}) == len(questions) == 140
 
 # ---- unit checks of the reply check -----------------------------------------------------------------
 otp, gold = TEXTS["ZPOL-AC-02"], TEXTS["ZPOL-PR-02"]
@@ -73,6 +74,8 @@ for split, kind in (
     ("held-out 1", "two-part"),
     ("held-out 2", "plain"),
     ("held-out 2", "two-part"),
+    ("held-out 3", "plain"),
+    ("held-out 3", "two-part"),
 ):
     part = [q for q in questions if q["split"] == split and q["kind"] == kind]
     inside = [q for q in part if q["expected_doc_id"]]

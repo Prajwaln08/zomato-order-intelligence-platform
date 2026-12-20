@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from app.assistant import THRESHOLD, ask
 from app.llm import MODEL_ID, MODEL_REVISION
-from app.retrieval import EMBED_ID, RERANK_ID
+from app.retrieval import EMBED_ID, MATCH_ID, RERANK_ID
 from mlops.monitoring import Monitor
 from src.cleaning import CITIES
 from src.features import distance_band
@@ -91,7 +91,8 @@ def info(request: Request) -> dict:
     meta, thr = request.app.state.meta, request.app.state.threshold
     return {"models": {key: {k: meta[key][k] for k in ("name", "version", "raw_inputs", "features")} for key in ("eta", "cancel")}
             | {"cancel_threshold": thr["threshold"], "oversight_bands": thr["bands"]},
-            "assistant": {"llm": f"{MODEL_ID}@{MODEL_REVISION[:12]}", "embedder": EMBED_ID, "reranker": RERANK_ID,
+            "assistant": {"llm": f"{MODEL_ID}@{MODEL_REVISION[:12]}", "embedder": EMBED_ID, "example_matcher": MATCH_ID,
+                          "reranker": RERANK_ID,
                           "similarity_threshold": THRESHOLD}}
 
 
