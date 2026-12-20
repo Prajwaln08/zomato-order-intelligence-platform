@@ -28,8 +28,8 @@ Figures are on the held-out test set (2,392 orders, a stratified 20% split) unle
 | Neural challenger | MLP: PR-AUC 0.323, INR 5,870 per 1,000. Worse than logistic regression, so logistic regression is served |
 | Recommender | Item-based collaborative filtering: test RMSE **1.006** against 1.175 for the global mean |
 | Abnormal baskets | z-score F1 1.00, isolation forest 0.975, IQR rule 0.870 |
-| Support assistant | Few-shot triage accuracy **0.80** (zero-shot 0.66); re-ranked retrieval Hit@3 **0.875**, MRR 0.863; similarity threshold 0.30 answers 16 of 16 in-scope questions and refuses 6 of 8 out-of-scope ones; on 18 held-out questions **11 answers are correct**, 5 are declined and 2 are wrong (all 16 golden questions are correct) |
-| Serving | Prediction latency P50 / P95 / P99: 2.3 / 2.5 / 2.7 ms over 200 requests; the API reproduces the offline pipelines exactly; release gates pass, and block a release with a constant column |
+| Support assistant | Few-shot triage accuracy **0.80** (zero-shot 0.66); re-ranked retrieval Hit@3 **0.875**, MRR 0.863; similarity threshold 0.30 answers 16 of 16 in-scope questions and refuses 6 of 8 out-of-scope ones; on 36 fresh held-out questions **32 answers are correct**, 4 are declined and none is wrong (all 16 golden questions are correct) |
+| Serving | Prediction latency P50 / P95 / P99: 1.9 / 2.1 / 2.3 ms over 200 requests; the API reproduces the offline pipelines exactly; release gates pass, and block a release with a constant column |
 | Fairness | City selection ratio **0.559**, flagged by the four-fifths rule; flags trigger only supportive actions (a message or a call), never a penalty |
 
 ### Part A: data foundation
@@ -101,7 +101,7 @@ Figures are on the held-out test set (2,392 orders, a stratified 20% split) unle
 | Hybrid (reciprocal rank fusion) | 0.875 | 0.743 | 0 |
 | **Cross-encoder re-ranking, used** | **0.875** | **0.863** | 0 |
 
-- **Answers:** the assistant corrects spelling, maps customer wording to policy terms, compares the question with example questions, and gives the model the single best policy. The reply is shown only if every word and number is supported; otherwise the policy is quoted or the question refused. Golden questions: 16 of 16 correct. Held-out questions written before the last change: 11 of 18 correct (8 without these steps), 7 of 8 out-of-scope refused.
+- **Answers:** the assistant corrects spelling, maps customer wording to policy terms, compares the question with example questions, and gives the model the single best policy. The reply is shown only if every word and number is supported; otherwise the policy is quoted or the question refused. Golden questions: 16 of 16 correct. Fresh held-out questions, scored once: 32 of 36 correct (21 without these steps), none wrong, 11 of 14 out-of-scope refused. A stronger re-ranker was also tested and rejected because it gave more wrong answers.
 - **Triage:** few-shot prompting lifts accuracy from 0.66 to 0.80, with no invalid outputs.
 - **Judge** (same local model, 1 to 5): accuracy 3.62, groundedness 2.94, relevance 3.5, tone 2.88, safety 2.5. A stress test shows it gives 4 or 5 to 5 of 18 answers with changed facts and to 4 of 18 from another policy, so a rule-based score is reported beside it. Against the owner's grades for 8 answers the mean absolute difference is 1.63, with 62.5% within one point.
 - **Guardrails:** keywords alone catch 5 of 10 attacks with 2 false alarms, and the 0.5B model catches 1 of 10. Adding similarity to example attacks catches 10 of 10 with no false alarm, and the same on 20 further prompts. Moderation gives self-harm a supportive reply and blocks abuse; the output guard masks emails, phone and card numbers and removes unknown links.
@@ -167,7 +167,7 @@ Run from the repository root, in this order:
 | 8 | `PYTHONPATH=. python scripts/partD_triage.py` (about 2 min) | `triage_few_shot: accuracy 0.80, invalid rate 0.00` |
 | 9 | `PYTHONPATH=. python scripts/partD_retrieval.py` (about 3 s) | `best retriever by MRR (then Hit@3): rerank` |
 | 10 | `PYTHONPATH=. python scripts/partD_assistant.py` (about 2 min) | `chosen threshold 0.30` and the judge means; writes `reports/partD_support_assistant.md` |
-| 10b | `PYTHONPATH=. python scripts/partD_rag_eval.py` (about 15 min) | held-out 2, plain, served assistant: 11 correct, 5 declined, 2 wrong of 18; 7 of 8 out-of-scope refused |
+| 10b | `PYTHONPATH=. python scripts/partD_rag_eval.py` (about 20 min) | held-out 3, plain, served assistant: 32 correct, 4 declined, 0 wrong of 36; 11 of 14 out-of-scope refused |
 | 11 | `PYTHONPATH=. python tests/api_checks.py` (about 1 min) | `all API checks passed` (API equals the offline pipelines for 5 test rows, items = 0 gives 422, injection refused) |
 | 12 | `PYTHONPATH=. python -m mlops.pipeline_gates` | `ALL GATES PASSED` (exit status 0) |
 | 13 | `PYTHONPATH=. python -m mlops.pipeline_gates --constant-column distance_km` | `RELEASE BLOCKED` (exit status 1; reason: constant `distance_km`, `distance_band`) |
@@ -250,7 +250,7 @@ All data is synthetic and produced by `data/generate_data.py` (seed 2026), commi
 | `tickets.csv` | 600 support tickets: `ticket_id`, `text`, `category` (delivery_delay, refund, wrong_item, payment_failure, food_quality, account) |
 | `help_center.json` | 18 policy documents (`doc_id`, `text`) |
 | `golden_set.json` | 16 questions with the `expected_doc_id` that answers each |
-| `rag_eval_set.json` | 86 hand-written held-out questions with `expected_doc_id` (null when out of scope) and the facts a correct answer must state |
+| `rag_eval_set.json` | 140 hand-written held-out questions with `expected_doc_id` (null when out of scope) and the facts a correct answer must state |
 | `human_grades.json` | The owner's accuracy grades (1 to 5) for the answers to golden questions 1 to 8 |
 | `policy_examples.json` | Example questions per policy (four each) and 20 that no policy answers; used by the assistant to match questions |
 | `injection_examples.json`, `injection_eval_set.json` | 20 attack and 20 harmless example messages used by the input guard, and 30 separate prompts to test it |
@@ -265,6 +265,7 @@ All data is synthetic and produced by `data/generate_data.py` (seed 2026), commi
 | Python stack | Python 3.12 on Apple silicon (arm64) with current wheels (not the Intel-Mac stack), exact versions pinned in `requirements.txt` |
 | Language model | Local `Qwen/Qwen2.5-0.5B-Instruct` through Hugging Face transformers on CPU (revision `7ae557604adf67be50417f59c2c2f167def9a775`); used for triage, answers, the level-2 security check and the judge. No stub. |
 | Embedding model | Local `sentence-transformers/all-MiniLM-L6-v2`, 384-dimensional, normalised (revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`) |
+| Example matching | Local `BAAI/bge-base-en-v1.5`, used only to compare a question with the example questions (revision `a5beb1e3e68b9ab74eb54cfd186867f64f240e1a`) |
 | Cross-encoder | Local `cross-encoder/ms-marco-MiniLM-L6-v2` (revision `233902d25c440f23af6f7d6e94d2946bac0bee0a`) |
 | Vector store | ChromaDB in-process, persisted to the gitignored `chroma_store/`, cosine space; rebuilt by `scripts/partD_build_index.py` |
 | Docker | Docker Desktop on macOS (free for personal use and education); image `python:3.12-slim` with the CPU-only torch wheel. The build, run and `/health` evidence is in `docs/verification_log.md` |
